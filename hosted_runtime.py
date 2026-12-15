@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import urllib.request
 
 ROOT = Path(__file__).resolve().parent
 _LOCK = threading.Lock()
@@ -31,7 +32,17 @@ def extract(group, target):
         try:
             with stage.open('wb') as output:
                 for part in entry['parts']:
-                    with gzip.open(source / part, 'rb') as stream:
+                    local = source / part
+                    if group == 'county':
+                        local = ROOT / 'static' / 'datasets' / group / part
+                    if local.exists():
+                        archive = local.open('rb')
+                    else:
+                        # Unique deployment URL keeps the manifest and its CDN files
+                        # on the same version, including during a production rollout.
+                        host = os.environ['VERCEL_URL']
+                        archive = urllib.request.urlopen('https://' + host + '/datasets/' + group + '/' + part, timeout=45)
+                    with archive, gzip.GzipFile(fileobj=archive, mode='rb') as stream:
                         while True:
                             block = stream.read(1024 * 1024)
                             if not block:

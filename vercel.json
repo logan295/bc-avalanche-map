@@ -6,11 +6,11 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-      "excludeFiles": "{deployment-data/county/**,tests/**,scripts/**,data/**,history.db*,secrets.env,.git/**,.vercel/**}"
+      "excludeFiles": "{deployment-data/county/**,static/datasets/**,tests/**,scripts/**,data/**,history.db*,secrets.env,.git/**,.vercel/**}"
     },
     "api/county.py": {
       "maxDuration": 60,
-      "excludeFiles": "{deployment-data/main/**,tests/**,scripts/**,data/**,history.db*,secrets.env,.git/**,.vercel/**}"
+      "excludeFiles": "{deployment-data/main/**,static/datasets/**,tests/**,scripts/**,data/**,history.db*,secrets.env,.git/**,.vercel/**}"
     }
   },
   "rewrites": [

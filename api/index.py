@@ -3,4 +3,8 @@ from hosted_runtime import configure
 
 configure('main')
 
-from server import Handler as handler
+from server import Handler
+
+
+class handler(Handler):
+    pass

@@ -18,8 +18,11 @@ remain server-only. Allow the deployed hostname in Google Cloud website
 restrictions and enable the APIs listed below. NOAA and Sentinel Hub require
 their optional credentials before those endpoints can work.
 
-`deployment-data/` contains compressed, checksummed snapshots of the imported
-Colorado trails, county layers, and saved place reports. Each part fits GitHub's
+`deployment-data/` and `static/datasets/county/` contain compressed, checksummed
+snapshots of the imported Colorado trails, county layers, and saved place reports.
+The county's public source datasets are served by the CDN and streamed into the
+county function on cold start; they are excluded from function bundles.
+Each part fits GitHub's
 file limit. After refreshing those local datasets, run
 `python3 scripts/deployment_assets.py pack`, commit the updated parts and
 manifests, and push. Every Vercel build verifies their integrity. Real secrets,

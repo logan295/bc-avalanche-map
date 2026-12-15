@@ -604,7 +604,8 @@ class Handler(SimpleHTTPRequestHandler):
         return self._json(result)
 
     def do_POST(self):
-        if self.path not in ("/api/route-intent", "/api/place-report", "/api/place-photos", "/api/place-links", "/api/reports/control"):
+        path = urlparse(self.path).path
+        if path not in ("/api/route-intent", "/api/place-report", "/api/place-photos", "/api/place-links", "/api/reports/control"):
             return self._json({"error": "Not found"}, 404)
         origin = self.headers.get("Origin", "")
         if origin and urlparse(origin).netloc != self.headers.get("Host"):
@@ -614,14 +615,14 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < length <= 100000: raise ValueError("Request is too large or empty")
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict): raise ValueError("Expected a JSON object")
-            if self.path == '/api/reports/control':
+            if path == '/api/reports/control':
                 if type(payload.get('enabled')) is not bool:raise ValueError('Provide an enabled boolean.')
                 return self._json(report_store.enabled(payload['enabled']))
-            if self.path == '/api/place-links':
+            if path == '/api/place-links':
                 return self._json(place_research.visitor_links(payload, load_secrets()))
-            if self.path == '/api/place-report':
+            if path == '/api/place-report':
                 return self._json(place_research.research(payload, load_secrets()))
-            if self.path == '/api/place-photos':
+            if path == '/api/place-photos':
                 return self._json(place_photos.photos(payload))
             return self._json((planner.understand if payload.get('stage') == 'understand' else planner.interpret)(payload, load_secrets()))
         except planner.ProviderError as e:

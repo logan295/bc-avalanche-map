@@ -23,6 +23,8 @@ def pack():
     for group, names in GROUPS.items():
         folder = ROOT / 'deployment-data' / group
         folder.mkdir(parents=True, exist_ok=True)
+        archives = ROOT / 'static' / 'datasets' / group if group == 'county' else folder
+        archives.mkdir(parents=True, exist_ok=True)
         entries = []
         for name in names:
             source = ROOT / 'data' / name
@@ -41,14 +43,14 @@ def pack():
                             break
                         digest.update(block)
                         part = name + '.part-' + str(index).zfill(3) + '.gz'
-                        (folder / part).write_bytes(gzip.compress(block, compresslevel=6, mtime=0))
+                        (archives / part).write_bytes(gzip.compress(block, compresslevel=6, mtime=0))
                         parts.append(part)
                         index += 1
                 entries.append({'name': name, 'size': snapshot.stat().st_size, 'sha256': digest.hexdigest(), 'parts': parts})
                 print('Packaged', name, flush=True)
         (folder / 'manifest.json').write_text(json.dumps({'files': entries}, indent=2) + '\n')
         keep = {part for entry in entries for part in entry['parts']}
-        for old in folder.glob('*.gz'):
+        for old in archives.glob('*.gz'):
             if old.name not in keep:
                 old.unlink()
 
@@ -56,12 +58,13 @@ def pack():
 def verify():
     for group in GROUPS:
         folder = ROOT / 'deployment-data' / group
+        archives = ROOT / 'static' / 'datasets' / group if group == 'county' else folder
         manifest = json.loads((folder / 'manifest.json').read_text())
         for entry in manifest['files']:
             digest = hashlib.sha256()
             size = 0
             for part in entry['parts']:
-                path = folder / part
+                path = archives / part
                 if path.stat().st_size >= 100 * 1024 * 1024:
                     raise RuntimeError('Dataset part exceeds GitHub file size limit.')
                 with gzip.open(path, 'rb') as stream:
