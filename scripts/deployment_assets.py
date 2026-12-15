@@ -23,7 +23,7 @@ def pack():
     for group, names in GROUPS.items():
         folder = ROOT / 'deployment-data' / group
         folder.mkdir(parents=True, exist_ok=True)
-        archives = ROOT / 'static' / 'datasets' / group if group == 'county' else folder
+        archives = ROOT / 'static' / 'datasets' / group
         archives.mkdir(parents=True, exist_ok=True)
         entries = []
         for name in names:
@@ -35,6 +35,7 @@ def pack():
                     copy.execute('PRAGMA journal_mode=DELETE')
                 digest = hashlib.sha256()
                 parts = []
+                part_sizes = []
                 with snapshot.open('rb') as stream:
                     index = 0
                     while True:
@@ -45,8 +46,9 @@ def pack():
                         part = name + '.part-' + str(index).zfill(3) + '.gz'
                         (archives / part).write_bytes(gzip.compress(block, compresslevel=6, mtime=0))
                         parts.append(part)
+                        part_sizes.append(len(block))
                         index += 1
-                entries.append({'name': name, 'size': snapshot.stat().st_size, 'sha256': digest.hexdigest(), 'parts': parts})
+                entries.append({'name': name, 'size': snapshot.stat().st_size, 'sha256': digest.hexdigest(), 'parts': parts, 'part_sizes': part_sizes})
                 print('Packaged', name, flush=True)
         (folder / 'manifest.json').write_text(json.dumps({'files': entries}, indent=2) + '\n')
         if group == 'county':
@@ -62,7 +64,7 @@ def pack():
 def verify():
     for group in GROUPS:
         folder = ROOT / 'deployment-data' / group
-        archives = ROOT / 'static' / 'datasets' / group if group == 'county' else folder
+        archives = ROOT / 'static' / 'datasets' / group
         manifest = json.loads((folder / 'manifest.json').read_text())
         for entry in manifest['files']:
             digest = hashlib.sha256()

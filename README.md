@@ -18,10 +18,12 @@ remain server-only. Allow the deployed hostname in Google Cloud website
 restrictions and enable the APIs listed below. NOAA and Sentinel Hub require
 their optional credentials before those endpoints can work.
 
-`deployment-data/` and `static/datasets/county/` contain compressed, checksummed
+`deployment-data/` and `static/datasets/` contain compressed, checksummed
 snapshots of the imported Colorado trails, county layers, and saved place reports.
-The county's public source datasets are served by the CDN and streamed into the
-county function on cold start; they are excluded from function bundles.
+The public source datasets and public place-report snapshot are served by the
+CDN and streamed into their function when first needed. Up to three archive parts
+are restored in parallel and verified before use; large datasets are excluded
+from function bundles.
 Each part fits GitHub's
 file limit. After refreshing those local datasets, run
 `python3 scripts/deployment_assets.py pack`, commit the updated parts and

@@ -60,7 +60,7 @@ class HostedRuntimeTests(unittest.TestCase):
             (source / part).write_bytes(gzip.compress(block))
             parts.append(part)
         entry = {'name': 'database.sqlite3', 'size': len(content),
-                 'sha256': digest or hashlib.sha256(content).hexdigest(), 'parts': parts}
+                 'sha256': digest or hashlib.sha256(content).hexdigest(), 'parts': parts, 'part_sizes': [10,len(content)-10]}
         (source / 'manifest.json').write_text(json.dumps({'files': [entry]}))
         return content
 

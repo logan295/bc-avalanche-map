@@ -7,6 +7,10 @@
       "parts": [
         "colorado-trails.sqlite3.part-000.gz",
         "colorado-trails.sqlite3.part-001.gz"
+      ],
+      "part_sizes": [
+        83886080,
+        64253952
       ]
     },
     {
@@ -17,6 +21,11 @@
         "place-reports.sqlite3.part-000.gz",
         "place-reports.sqlite3.part-001.gz",
         "place-reports.sqlite3.part-002.gz"
+      ],
+      "part_sizes": [
+        83886080,
+        83886080,
+        14778368
       ]
     }
   ]

@@ -11,6 +11,14 @@
         "washington-county.sqlite3.part-003.gz",
         "washington-county.sqlite3.part-004.gz",
         "washington-county.sqlite3.part-005.gz"
+      ],
+      "part_sizes": [
+        83886080,
+        83886080,
+        83886080,
+        83886080,
+        83886080,
+        51822592
       ]
     }
   ]

@@ -5,6 +5,7 @@ the main function holds trails and a writable copy of the saved report snapshot.
 No local secrets, generated caches, or background workers are deployed.
 """
 import gzip
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -34,25 +35,59 @@ def extract(group, target, names=None):
         digest = hashlib.sha256()
         stage = destination.with_suffix('.extracting')
         try:
-            with stage.open('wb') as output:
-                for part in entry['parts']:
+            def open_archive(part):
+                local = ROOT / 'static' / 'datasets' / group / part
+                if not local.exists():
                     local = source / part
-                    if group == 'county':
-                        local = ROOT / 'static' / 'datasets' / group / part
-                    if local.exists():
-                        archive = local.open('rb')
-                    else:
-                        # Unique deployment URL keeps the manifest and its CDN files
-                        # on the same version, including during a production rollout.
-                        host = os.environ['VERCEL_URL']
-                        archive = urllib.request.urlopen('https://' + host + '/datasets/' + group + '/' + part, timeout=45)
-                    with archive, gzip.GzipFile(fileobj=archive, mode='rb') as stream:
+                if local.exists():
+                    return local.open('rb')
+                # A unique deployment URL keeps manifests and CDN files in sync.
+                host = os.environ['VERCEL_URL']
+                return urllib.request.urlopen('https://' + host + '/datasets/' + group + '/' + part, timeout=45)
+
+            sizes = entry.get('part_sizes')
+            if sizes and len(sizes) == len(entry['parts']) and sum(sizes) == entry['size']:
+                with stage.open('wb') as output:
+                    output.truncate(entry['size'])
+                def copy_part(job):
+                    part, offset, expected = job
+                    archive = open_archive(part)
+                    with archive, gzip.GzipFile(fileobj=archive, mode='rb') as stream, stage.open('r+b') as output:
+                        output.seek(offset)
+                        count = 0
                         while True:
                             block = stream.read(1024 * 1024)
                             if not block:
                                 break
+                            count += len(block)
+                            if count > expected:
+                                raise RuntimeError('Dataset part exceeds its declared size.')
                             output.write(block)
-                            digest.update(block)
+                        if count != expected:
+                            raise RuntimeError('Dataset part is incomplete.')
+                jobs = []
+                offset = 0
+                for part, size in zip(entry['parts'], sizes):
+                    jobs.append((part, offset, size))
+                    offset += size
+                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                    list(pool.map(copy_part, jobs))
+            else:
+                with stage.open('wb') as output:
+                    for part in entry['parts']:
+                        archive = open_archive(part)
+                        with archive, gzip.GzipFile(fileobj=archive, mode='rb') as stream:
+                            while True:
+                                block = stream.read(1024 * 1024)
+                                if not block:
+                                    break
+                                output.write(block)
+            with stage.open('rb') as stream:
+                while True:
+                    block = stream.read(1024 * 1024)
+                    if not block:
+                        break
+                    digest.update(block)
             if stage.stat().st_size != entry['size'] or digest.hexdigest() != entry['sha256']:
                 raise RuntimeError('Bundled map dataset failed its integrity check.')
             stage.replace(destination)
