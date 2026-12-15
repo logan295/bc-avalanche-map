@@ -49,6 +49,10 @@ def pack():
                 entries.append({'name': name, 'size': snapshot.stat().st_size, 'sha256': digest.hexdigest(), 'parts': parts})
                 print('Packaged', name, flush=True)
         (folder / 'manifest.json').write_text(json.dumps({'files': entries}, indent=2) + '\n')
+        if group == 'county':
+            sys.path.insert(0,str(ROOT))
+            import county_layers
+            (folder / 'status.json').write_text(json.dumps(county_layers.status(),separators=(',',':'))+'\n')
         keep = {part for entry in entries for part in entry['parts']}
         for old in archives.glob('*.gz'):
             if old.name not in keep:

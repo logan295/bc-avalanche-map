@@ -180,7 +180,7 @@ def register_features(features,region,default_kind='place'):
                 place['logical_id']='cpw:'+str(logical)+':'+str(attrs.get('manager',''))+':'+name.casefold();evidence['_logical_report']=True
         place.update({'evidence':evidence,'source_url':str(p.get('source_url',''))[:4096],'source_id':source_id});places.append(place)
     enqueue(places)
-    seed_baselines()
+    seed_baselines(places)
     return len(places)
 
 
@@ -256,10 +256,23 @@ def metadata(place):
     return {'source_url':row['source_url'],'source_id':row['source_id'],'evidence':read_evidence(row['evidence'])} if row else {}
 
 
-def seed_baselines():
+def seed_baselines(places=None):
     import place_sources
     from datetime import datetime,timezone
-    with connect() as con:rows=con.execute('SELECT * FROM places WHERE report IS NULL').fetchall()
+    with connect() as con:
+        if places is None:
+            rows=con.execute('SELECT * FROM places WHERE report IS NULL').fetchall()
+        else:
+            # Registration must not scan or regenerate every unrelated pending report.
+            keys=list({key(place) for place in places});canonical=set()
+            for offset in range(0,len(keys),400):
+                batch=keys[offset:offset+400];marks=','.join('?'for _ in batch)
+                aliases={r['alias']:r['canonical']for r in con.execute('SELECT alias,canonical FROM aliases WHERE alias IN ('+marks+')',batch)}
+                canonical.update(aliases.get(k,k)for k in batch)
+            keys=list(canonical);rows=[]
+            for offset in range(0,len(keys),400):
+                batch=keys[offset:offset+400];marks=','.join('?'for _ in batch)
+                rows.extend(con.execute('SELECT * FROM places WHERE report IS NULL AND key IN ('+marks+')',batch).fetchall())
     prepared=[]
     for row in rows:
         place={'name':row['name'],'coord':[row['lon'],row['lat']],'region':row['region'],'kind':row['kind']}

@@ -21,7 +21,22 @@ function initLocalMapLayers({scene,map,esc}){
  function plan(input,callback){return new Promise((resolve,reject)=>{const id=++workerSerial;jobs.set(id,{resolve,reject,progress:callback});worker.postMessage({id,input});});}
  function schedule(){clearTimeout(timer);timer=setTimeout(refresh,150);}
  function clearCpw(){serial++;request?.abort();for(const r of records.values())r.el.remove();records.clear();scene.clearOverlay('cpw-trailheads');finish('cpw');key='';preparedView=null;pendingView=null;}
- function sourceClick(feature,coord){scene.onRecreationFeature?.(feature,coord);}
+ let selectionSerial=0;const originals=new Map();
+ async function sourceClick(feature,coord){
+  const selection=++selectionSerial;
+  try{
+   if(feature.properties.display_only){
+    const id=feature.properties.source_id||feature.properties.id;
+    let original=originals.get(id);
+    if(!original){progress('cpw-selection','Trail details','fetching');const response=await fetch('/api/colorado-trails?'+new URLSearchParams({id}));if(!response.ok)throw Error('Trail details unavailable.');original=(await response.json()).feature;if(!original)throw Error('Trail record missing.');originals.set(id,original);while(originals.size>30)originals.delete(originals.keys().next().value);}
+    feature=original;
+   }
+   if(selection===selectionSerial){finish('cpw-selection');scene.onRecreationFeature?.(feature,coord);}
+  }catch(_){if(selection===selectionSerial)$('cpwLayerStatus').textContent='Trail details unavailable. Select the trail to retry.';}
+  finally{if(selection===selectionSerial)finish('cpw-selection');}
+ }
+ map.on('click',()=>{selectionSerial++;finish('cpw-selection');});
+ document.addEventListener('map-place-selected',()=>{selectionSerial++;finish('cpw-selection');});
  async function cpw(box){
   if(!$('cpwOn').checked){clearCpw();$('cpwLayerStatus').textContent='';return;}
   box=box.map((v,i)=>i<2?Math.max(BCRegions.regions.colorado.bounds[i],v):Math.min(BCRegions.regions.colorado.bounds[i],v));
@@ -30,7 +45,7 @@ function initLocalMapLayers({scene,map,esc}){
   const winter=$('cpwWinterOnly').checked,detail=box[2]-box[0]>.5||box[3]-box[1]>.4?'coarse':'fine',signature=LocalMapData.key(box)+'/'+detail+'/'+winter;if(signature===key)return;if(pendingView&&pendingView.winter===winter&&pendingView.detail===detail&&LocalMapData.contains(pendingView.bounds,box))return;if(preparedView&&preparedView.winter===winter&&preparedView.detail===detail&&preparedView.lod===Math.floor(scene.viewZoom)&&LocalMapData.contains(preparedView.bounds,box))return;key=signature;const run=++serial;request?.abort();request=new AbortController();const signal=request.signal;const bounds=LayerViewCache.cover(box,[8,6]).map((v,i)=>i<2?Math.max(BCRegions.regions.colorado.bounds[i],v):Math.min(BCRegions.regions.colorado.bounds[i],v)),queryKey=bounds.join(',')+'/'+detail+'/'+winter;
   pendingView={bounds,winter,detail};
   try{
-   let data=cache.get(queryKey)||[...cache.values()].find(d=>d.winter===winter&&d.detail===detail&&LocalMapData.contains(d.bounds,box));if(!data)data=await LayerViews.find('cpw-display-v3',box,String(winter)+'/'+detail);if(!data){progress('cpw','Colorado trails','fetching');const response=await fetch('/api/colorado-trails?'+new URLSearchParams({bbox:bounds.join(','),winter:winter?'1':'0',limit:'12000'}),{signal});if(!response.ok)throw Error('Colorado trail source is unavailable.');data=await response.json();data.bounds=bounds;data.detail=detail;data.winter=winter;void LayerViews.put('cpw-display-v3',bounds,String(data.winter)+'/'+detail,data);}
+   let data=cache.get(queryKey)||[...cache.values()].find(d=>d.winter===winter&&d.detail===detail&&LocalMapData.contains(d.bounds,box));if(!data)data=await LayerViews.find('cpw-display-v4',box,String(winter)+'/'+detail);if(!data){progress('cpw','Colorado trails','fetching');const response=await fetch('/api/colorado-trails?'+new URLSearchParams({bbox:bounds.join(','),winter:winter?'1':'0',limit:'12000',display:'1',detail}),{signal});if(!response.ok)throw Error('Colorado trail source is unavailable.');data=await response.json();data.bounds=bounds;data.detail=detail;data.winter=winter;void LayerViews.put('cpw-display-v4',bounds,String(data.winter)+'/'+detail,data);}
    cache.set(queryKey,data);while(cache.size>20)cache.delete(cache.keys().next().value);
    if(run!==serial||signal.aborted)return;
    box=LayerViewCache.cover(LocalMapData.bounds(scene).map((v,i)=>i<2?Math.max(BCRegions.regions.colorado.bounds[i],v):Math.min(BCRegions.regions.colorado.bounds[i],v)),[8,6]).map((v,i)=>i<2?Math.max(data.bounds[i],v):Math.min(data.bounds[i],v));

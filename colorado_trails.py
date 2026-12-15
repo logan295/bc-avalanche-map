@@ -23,6 +23,33 @@ def status(path=None):
 
 def decode(row):return json.loads(zlib.decompress(row['feature']))
 
+def display_collection(collection,bounds,detail='fine'):
+    """Small display geometry; original records remain available by ID for routing."""
+    if detail not in ('fine','coarse'):raise ValueError('Unknown trail display detail.')
+    scale=111320*math.cos(math.radians((bounds[1]+bounds[3])/2))
+    tolerance=max(.2,min(50 if detail=='coarse' else 2,(bounds[2]-bounds[0])*scale/2048))
+    def simplify(path):
+        if len(path)<3:return [p[:2] for p in path]
+        points=[(p[0]*scale,p[1]*111320) for p in path]
+        keep={0,len(path)-1};pending=[(0,len(path)-1)];threshold=tolerance*tolerance
+        while pending:
+            first,last=pending.pop();ax,ay=points[first];bx,by=points[last];dx,dy=bx-ax,by-ay;length=dx*dx+dy*dy
+            maximum=threshold;selected=None
+            for i in range(first+1,last):
+                x,y=points[i];t=max(0,min(1,((x-ax)*dx+(y-ay)*dy)/length)) if length else 0
+                distance=(x-ax-t*dx)**2+(y-ay-t*dy)**2
+                if distance>maximum:maximum=distance;selected=i
+            if selected is not None:keep.add(selected);pending.extend([(first,selected),(selected,last)])
+        return [[round(path[i][0],6),round(path[i][1],6)]for i in sorted(keep)]
+    features=[]
+    for feature in collection['features']:
+        geometry=feature['geometry'];kind=geometry['type'];coordinates=geometry['coordinates']
+        if kind=='LineString':coordinates=simplify(coordinates)
+        elif kind=='MultiLineString':coordinates=[simplify(path)for path in coordinates]
+        properties={k:v for k,v in feature['properties'].items()if k not in ('attributes','node_ids')}
+        features.append({'type':'Feature','geometry':{'type':kind,'coordinates':coordinates},'properties':{**properties,'display_only':True}})
+    return {**collection,'features':features,'display_only':True,'display_tolerance_m':round(tolerance,2)}
+
 def query(bounds,*,layers=None,winter=False,limit=12000,offset=0,path=None):
     if len(bounds)!=4 or not all(isinstance(v,(int,float))and math.isfinite(v)for v in bounds):raise ValueError('Provide valid map bounds.')
     if region_for_bounds(bounds)!='colorado':return {'type':'FeatureCollection','features':[],'total':0,'coverage':'Colorado only'}

@@ -36,7 +36,11 @@ def configuration(secrets):
     """Public status only. A configured Gemini key takes precedence over OpenAI."""
     provider = 'gemini' if secrets.get('GEMINI_API_KEY') else 'openai' if secrets.get('OPENAI_API_KEY') else None
     return {'ai_enabled': bool(provider), 'ai_provider': provider,
-            'ai_provider_name': {'gemini': 'Gemini', 'openai': 'OpenAI'}.get(provider, 'AI')}
+            'ai_provider_name': {'gemini': 'Gemini', 'openai': 'OpenAI'}.get(provider, 'AI'),
+            'ai_providers': {
+                'gemini': {'configured': bool(secrets.get('GEMINI_API_KEY')), 'model': secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen'},
+                'openai': {'configured': bool(secrets.get('OPENAI_API_KEY')), 'model': secrets.get('OPENAI_MODEL') or 'gpt-4.1-mini'},
+            }}
 
 
 def _request(provider, key, body):

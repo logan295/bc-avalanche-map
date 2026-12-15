@@ -37,6 +37,21 @@ deployment does not run the local background refresh or bulk research worker;
 forecasts and individual place research are fetched on demand. A shared durable
 database is required to retain new writes across deployments.
 
+Production API functions unpack datasets only when their endpoints need them.
+Config, forecasts, and AI intent calls do not unpack map databases. The county
+status endpoint reads bundled metadata without downloading the county archive.
+Successful imported-geometry GETs can be cached by Vercel for one day; forecasts
+have a 30-second edge TTL with no stale-serving window. AI POSTs, configuration,
+report state, and errors remain uncached. The map requests lightweight display
+geometry and retrieves the exact original record before selecting or planning a
+trail; route-network geometry remains unchanged.
+
+To verify both AI providers with Vercel's actual production secrets, deploy once
+with `vercel deploy --prod --build-env CHECK_AI_CONNECTIONS=1`. Build logs contain
+redacted `AI_CONNECTION_CHECK` results, including actionable billing/access
+failures. Normal builds make no provider requests. `/api/config` lists which
+providers and models are configured without exposing their server keys.
+
 ## Run locally
 
 ```sh

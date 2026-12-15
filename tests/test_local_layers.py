@@ -3,6 +3,15 @@ from pathlib import Path
 import colorado_trails,county_layers
 spec=importlib.util.spec_from_file_location('county_import',Path(__file__).resolve().parents[1]/'scripts/import_county_layers.py');county_import=importlib.util.module_from_spec(spec);spec.loader.exec_module(county_import)
 class LocalLayers(unittest.TestCase):
+ def test_display_geometry_is_small_and_never_changes_original_source(self):
+  import copy
+  line=[[-106+i*.00001,39+(i%2)*.000001,1000+i]for i in range(1000)]
+  feature={'type':'Feature','geometry':{'type':'MultiLineString','coordinates':[line,[[-105.8,39],[-105.7,39]]]},'properties':{'id':'test','source_id':'cpw-15-1','name':'Test','attributes':{'access':'yes'},'node_ids':[1,2]}}
+  source={'type':'FeatureCollection','features':[feature],'total':1};original=copy.deepcopy(source)
+  result=colorado_trails.display_collection(source,[-107,38,-105,40],'coarse');shown=result['features'][0]
+  self.assertEqual(source,original);self.assertTrue(shown['properties']['display_only']);self.assertNotIn('attributes',shown['properties'])
+  self.assertEqual(len(shown['geometry']['coordinates']),2);self.assertEqual(shown['geometry']['coordinates'][0][0],line[0][:2]);self.assertEqual(shown['geometry']['coordinates'][0][-1],line[-1][:2])
+  self.assertLess(len(json.dumps(result)),len(json.dumps(source))//5)
  def test_exact_source_endpoint_topology(self):
   def f(i,line):return {'type':'Feature','geometry':{'type':'MultiLineString','coordinates':[line]},'properties':{'id':'cpw-15-'+str(i),'source_layer':15,'category':'trail','access':'yes'}}
   a=f(1,[[-106,39],[-105.9,39],[-105.8,39]]);b=f(2,[[-105.8,39],[-105.7,39]]);cross=f(3,[[-105.9,38.9],[-105.9,39],[-105.9,39.1]])

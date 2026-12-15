@@ -12,17 +12,21 @@ from pathlib import Path
 import tempfile
 import threading
 import urllib.request
+from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).resolve().parent
 _LOCK = threading.Lock()
 _READY = set()
+_DATASETS = set()
 
 
-def extract(group, target):
+def extract(group, target, names=None):
     source = ROOT / 'deployment-data' / group
     manifest = json.loads((source / 'manifest.json').read_text())
     target.mkdir(parents=True, exist_ok=True)
     for entry in manifest['files']:
+        if names is not None and entry['name'] not in names:
+            continue
         destination = target / entry['name']
         marker = target / (entry['name'] + '.sha256')
         if destination.exists() and marker.exists() and marker.read_text() == entry['sha256']:
@@ -62,7 +66,7 @@ def configure(group):
         if group in _READY:
             return
         scratch = Path(tempfile.gettempdir()) / ('bc-mapping-' + group)
-        extract(group, scratch)
+        scratch.mkdir(parents=True, exist_ok=True)
         import server
         server.DB_PATH = str(scratch / 'history.db')
         server.report_store.DB_PATH = str(scratch / 'place-reports.sqlite3')
@@ -75,3 +79,28 @@ def configure(group):
         else:
             server.colorado_trails.DATABASE = scratch / 'colorado-trails.sqlite3'
         _READY.add(group)
+
+
+def prepare_request(group, path):
+    """Config, forecasts and AI intent requests never unpack geographic databases."""
+    parsed = urlparse(path)
+    query = parse_qs(parsed.query)
+    names = []
+    if group == 'county':
+        names = ['washington-county.sqlite3']
+    elif parsed.path.startswith('/api/colorado-trails'):
+        names = ['colorado-trails.sqlite3']
+        if parsed.path == '/api/colorado-trails' and query.get('display') != ['1'] and 'q' not in query:
+            names.append('place-reports.sqlite3')
+    elif parsed.path == '/api/recreation':
+        names = ['colorado-trails.sqlite3', 'place-reports.sqlite3']
+    elif parsed.path.startswith('/api/reports') or parsed.path in ('/api/place-report', '/api/place-links', '/api/public-layer'):
+        names = ['place-reports.sqlite3']
+    if not names:
+        return
+    with _LOCK:
+        missing = [name for name in names if (group, name) not in _DATASETS]
+        if missing:
+            scratch = Path(tempfile.gettempdir()) / ('bc-mapping-' + group)
+            extract(group, scratch, missing)
+            _DATASETS.update((group, name) for name in missing)

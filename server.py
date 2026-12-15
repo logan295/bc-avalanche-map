@@ -529,8 +529,18 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         policy = "no-store" if path.startswith("/api/") else "public, max-age=31536000, immutable" if path.startswith("/fonts/") else "public, max-age=604800" if path.startswith("/vendor/") else "public, max-age=3600" if path.startswith("/data/") else "no-cache"
         self.send_header("Cache-Control", policy)
+        # Only successful public GETs may be shared. Forecasts have no stale window;
+        # imported geometry is fixed for the lifetime of this deployment.
+        immutable = {'/api/colorado-trails', '/api/colorado-trails/status', '/api/county-layers', '/api/county-layers/status', '/api/surf-spots'}
+        ttl = 86400 if path in immutable else 30 if path == '/api/forecast' else 0
+        if getattr(self, 'command', None) == 'GET' and getattr(self, '_response_status', None) == 200 and ttl:
+            self.send_header('Vercel-CDN-Cache-Control', 'public, max-age=' + str(ttl))
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
+
+    def send_response(self, code, message=None):
+        self._response_status = code
+        return super().send_response(code, message)
 
     def _static(self):
         path = self.translate_path(self.path)
@@ -560,7 +570,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, obj, status=200):
-        body = json.dumps(obj).encode()
+        body = json.dumps(obj, separators=(',', ':')).encode()
         compressed = "gzip" in self.headers.get("Accept-Encoding", "") and len(body) > 1024
         if compressed: body = gzip.compress(body, compresslevel=5)
         self.send_response(status)
@@ -655,10 +665,14 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/colorado-trails":
             try:
                 if 'q' in q:return self._json({'features':colorado_trails.routing_features({'features':colorado_trails.search(q['q'][0])})})
-                if 'id' in q:return self._json({'feature':colorado_trails.get(q['id'][0])})
+                if 'id' in q:
+                    feature=colorado_trails.get(q['id'][0])
+                    if feature:register_map_places([feature],'colorado')
+                    return self._json({'feature':feature})
                 bounds=[float(x)for x in q.get('bbox',[''])[0].split(',')]
                 result=colorado_trails.query(bounds,winter=q.get('winter',['0'])[0]=='1',limit=int(q.get('limit',['12000'])[0]),offset=int(q.get('offset',['0'])[0]))
                 if q.get('routing',['0'])[0]=='1':result['features']=colorado_trails.routing_features(result)
+                elif q.get('display',['0'])[0]=='1':return self._json(colorado_trails.display_collection(result,bounds,q.get('detail',['fine'])[0]))
                 register_map_places([f for f in result['features']if f['properties'].get('source_named')],'colorado')
                 return self._json(result)
             except ValueError as e:return self._json({'error':str(e)},400)

@@ -12,6 +12,33 @@ import server
 
 
 class HostedRuntimeTests(unittest.TestCase):
+    def test_lightweight_endpoints_never_restore_large_databases(self):
+        with patch.object(hosted_runtime, 'extract') as extract:
+            for path in ('/api/config', '/api/forecast?region=colorado', '/api/route-intent'):
+                hosted_runtime.prepare_request('main', path)
+            extract.assert_not_called()
+
+    def test_display_requests_restore_only_the_trail_database(self):
+        with patch.object(hosted_runtime, '_DATASETS', set()), patch.object(hosted_runtime, 'extract') as extract:
+            hosted_runtime.prepare_request('main', '/api/colorado-trails?display=1&path=colorado-trails')
+            self.assertEqual(extract.call_args.args[2], ['colorado-trails.sqlite3'])
+            hosted_runtime.prepare_request('main', '/api/colorado-trails?display=1')
+            self.assertEqual(extract.call_count, 1)
+
+    def test_edge_cache_is_limited_to_successful_public_gets(self):
+        from http.server import SimpleHTTPRequestHandler
+        for path, method, status, ttl in [('/api/colorado-trails', 'GET', 200, 86400), ('/api/forecast', 'GET', 200, 30), ('/api/colorado-trails', 'GET', 503, None), ('/api/config', 'GET', 200, None), ('/api/route-intent', 'POST', 200, None), ('/api/reports', 'GET', 200, None)]:
+            with self.subTest(path=path, method=method, status=status):
+                handler = object.__new__(server.Handler)
+                handler.path, handler.command, handler._response_status = path, method, status
+                headers = {}
+                handler.send_header = lambda name, value: headers.update({name: value})
+                with patch.object(SimpleHTTPRequestHandler, 'end_headers'):
+                    handler.end_headers()
+                value = headers.get('Vercel-CDN-Cache-Control')
+                self.assertEqual(value, 'public, max-age=' + str(ttl) if ttl else None)
+                self.assertNotIn('stale', value or '')
+
     def test_post_routes_ignore_query_parameters_added_by_host_rewrites(self):
         handler = object.__new__(server.Handler)
         handler.path = '/api/route-intent?path=route-intent'

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "python3 scripts/deployment_assets.py verify",
+  "buildCommand": "python3 scripts/build_vercel.py",
   "outputDirectory": "static",
   "functions": {
     "api/index.py": {

@@ -25,6 +25,13 @@ class ReportStoreTests(unittest.TestCase):
   features=[{'type':'Feature','geometry':{'type':'Point','coordinates':[0,0]},'properties':{'name':'Wrong coast'}},{'type':'Feature','geometry':{'type':'Point','coordinates':[-123.97,45.76]},'properties':{'name':'Short Sands','category':'surf'}}]
   self.assertEqual(report_store.register_features(features,'oregon'),1);self.assertEqual(report_store.status()['total'],1)
 
+ def test_registering_one_place_does_not_generate_unrelated_pending_reports(self):
+  report_store.enqueue([self.place])
+  other={'type':'Feature','geometry':{'type':'Point','coordinates':[-123.96,45.75]},'properties':{'name':'Other Beach','category':'surf'}}
+  report_store.register_features([other],'oregon')
+  self.assertIsNone(report_store.get(self.place))
+  self.assertIsNotNone(report_store.get({'name':'Other Beach','coord':[-123.96,45.75],'region':'oregon','kind':'surf'}))
+
  def test_cpw_path_pieces_share_one_logical_report_without_parcel_research(self):
   def feature(fid,coord):return {'type':'Feature','geometry':{'type':'Point','coordinates':coord},'properties':{'id':'cpw-path-'+str(fid),'source_id':'cpw-15-'+str(fid),'name':'Named Trail','category':'trail','source_url':'https://example.gov','attributes':{'place_id':123,'manager':'USFS'}}}
   report_store.register_features([feature(1,[-106,39]),feature(2,[-106.01,39.01])],'colorado')
