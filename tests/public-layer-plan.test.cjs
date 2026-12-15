@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),Plan=require('../static/public-layer-plan.js');
+const bounds=[0,0,1,1],base={source:'contours',bounds,width:390,height:844,mpp:8,budget:{paths:120,vertices:8400,labels:12}};
+assert.equal(Plan.clip([[-2,0],[0,0],[2,0],[2,2],[0,.5]],[-1,-1,1,1]).length,2,'A path that exits and reenters the view stays disconnected');
+const raw=Array.from({length:100},(_,i)=>[i/99,i/99]);assert.deepEqual(Plan.simplify(raw,.001),[[0,0],[1,1]]);assert.equal(raw.length,100);
+const feature=(i)=>({type:'Feature',properties:{id:'contour'+i,index_contour:i%5===0,elevation:5000+i*10,elevation_unit:'ft'},geometry:{type:'LineString',coordinates:Array.from({length:40},(_,p)=>[p/39,(i+.5)/12000])}});
+const features=Array.from({length:12000},(_,i)=>feature(i)),inputLength=features[0].geometry.coordinates.length;
+const plan=Plan.prepare({...base,features});assert.equal(plan.stats.inputPaths,12000);assert.equal(plan.stats.outputPaths,120);assert.ok(plan.stats.outputVertices<=8400);assert.ok(plan.labels.length<=12);assert.ok(plan.labels.every(l=>/ft$/.test(l.text)));assert.equal(new Set(plan.labels.map(l=>l.key)).size,plan.labels.length);assert.equal(features[0].geometry.coordinates.length,inputLength,'Display simplification never changes source routing geometry');
+for(let i=0;i<plan.labels.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.labels[i].x-plan.labels[j].x,plan.labels[i].y-plan.labels[j].y)>=110,'Label spacing bounded');
+const repeated=[feature(0),feature(5)];repeated[1].properties.elevation=repeated[0].properties.elevation;assert.ok(Plan.prepare({...base,features:repeated}).labels.length<=1,'Repeated source elevation is labeled once');
+const unknown=feature(0);unknown.properties.elevation_unit='unknown units';assert.equal(Plan.prepare({...base,features:[unknown]}).labels.length,0,'Unknown source units are not labeled as feet');
+const offscreen=feature(0);offscreen.geometry.coordinates=[[2,2],[3,3]];assert.equal(Plan.prepare({...base,features:[offscreen]}).records.length,0);
+const enabled=['trails','roads','mvum','blm','contours'],budgets=enabled.map(source=>Plan.budget({source,enabled,width:390,height:844}));assert.ok(budgets.reduce((n,b)=>n+b.paths,0)<=250,'All public sources share a viewport object budget');
+console.log('Public vector view clipping, display/source separation, density budgets, elevation units and noncrowding labels passed.',JSON.stringify({beforeNativePaths:plan.stats.inputPaths,afterNativePaths:plan.stats.outputPaths,beforeVertices:plan.stats.inputVertices,afterVertices:plan.stats.outputVertices,labels:plan.labels.length}));

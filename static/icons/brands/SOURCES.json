@@ -1,0 +1,20 @@
+{
+  "google-maps": {
+    "title": "Google Maps",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c6/e9/65/c6e9659d-5554-35a8-5b67-d500214c93c3/maps_2025-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-85-220.png/100x100bb.jpg",
+    "provider_page": "https://apps.apple.com/us/app/google-maps/id585027354?uo=4",
+    "owner": "Google LLC"
+  },
+  "apple-maps": {
+    "title": "Apple Maps",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/98/53/2e/98532ed4-879d-02f7-5021-84082f28593e/mapsCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg",
+    "provider_page": "https://apps.apple.com/us/app/apple-maps/id915056765?uo=4",
+    "owner": "Apple Inc."
+  },
+  "waze": {
+    "title": "Waze Navigation & Live Traffic",
+    "source": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/de/b0/7a/deb07aad-7487-c72d-ba34-17128ea4edff/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg",
+    "provider_page": "https://apps.apple.com/us/app/waze-navigation-live-traffic/id323229106?uo=4",
+    "owner": "waze"
+  }
+}

@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const Key=require('../static/map-legend.js');
+const bounds={w:0,s:0,e:1,n:1},el={parentElement:{}},feature=(x,category='trail')=>({type:'Feature',geometry:{type:'LineString',coordinates:[[x,.2],[x+.1,.3]]},properties:{category,difficulty:'intermediate'}});
+const records=new Map([['near',{feature:feature(.1),lines:[el]}],['far',{feature:feature(10,'piste'),lines:[el]}],['off',{feature:feature(.4,'piste'),lines:[{parentElement:null}]}]]);
+let scene={recreationRecords:records,overlays:new Map([['blmShade',[el]],['publicLand',[el]]])};
+let rows=Key.entries(scene,bounds,{checked:id=>id==='blmShadeOn',value:()=> '#e6ae42'});
+assert.deepEqual(rows.map(r=>r.key),['trail','blmShade'],'Key follows mounted local geometry and enabled ownership, not all loaded state data');
+assert.equal(rows[1].color,'#e6ae42');
+scene.recreationRecords=new Map();scene.overlays.clear();assert.deepEqual(Key.entries(scene,bounds),[],'Empty view has no unrelated legend rows');
+scene.selectedFeature=feature(10);scene.selectionElements=[el];assert.deepEqual(Key.entries(scene,bounds),[],'Offscreen selection is omitted');
+scene.selectedFeature=feature(.1);assert.equal(Key.entries(scene,bounds)[0].key,'selected');
+scene={recreationRecords:new Map([['p',{feature:feature(.2,'piste'),lines:[el],marker:el}]])};
+rows=Key.entries(scene,bounds,{role:()=> 'ski'});assert.deepEqual(rows.map(r=>r.key),['symbol-ski','run-intermediate']);
+assert.equal(rows[1].color,'#1676d2');
+scene={recreationRecords:new Map([['hidden',{feature:feature(.2,'parking'),marker:{parentElement:{},inert:true},lines:[]}]])};assert.deepEqual(Key.entries(scene,bounds,{role:()=> 'parking'}),[],'SDK-inert category markers are absent from the visible key');
+console.log('Contextual map key filters by mounted local geometry, actual layers, selection and source difficulty.');

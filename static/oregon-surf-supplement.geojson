@@ -1,0 +1,121 @@
+{
+  "type": "FeatureCollection",
+  "name": "Additional source-checked Oregon surf locators",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.96722,
+          45.475
+        ]
+      },
+      "properties": {
+        "id": "surf-or-short-beach",
+        "name": "Short Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/short-beach",
+        "coordinate_source_url": "https://en.wikipedia.org/wiki/Short_Beach_(Oregon)",
+        "coordinate_precision_degrees": 0.001,
+        "location_accuracy": "Approximate beach locator; geographic beach feature, not an entry or parking point.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.9707,
+          45.4602
+        ]
+      },
+      "properties": {
+        "id": "surf-or-oceanside",
+        "name": "Oceanside",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/oceanside",
+        "coordinate_source_url": "https://www.oregon.gov/oha/ph/healthyenvironments/recreation/beachwaterquality/pages/beaches.aspx",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Beach-area locator at the Oregon Health Authority Oceanside monitoring site; current access is unverified.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.0626,
+          44.6392
+        ]
+      },
+      "properties": {
+        "id": "surf-or-nye-beach",
+        "name": "Nye Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/nye-beach",
+        "coordinate_source_url": "https://www.oregon.gov/oha/ph/healthyenvironments/recreation/beachwaterquality/pages/beaches.aspx",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Beach-area locator at the Oregon Health Authority Nye Beach monitoring site, not an exact surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.478,
+          42.73569
+        ]
+      },
+      "properties": {
+        "id": "surf-or-hubbard-creek",
+        "name": "Hubbard Creek",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://traveloregon.com/things-to-do/eat-drink/restaurants/seek-out-adventure-in-port-orford/",
+        "coordinate_source_url": "https://www.scienceforconservation.org/assets/downloads/West-Coast-Estuary-Inventory-2014.pdf#page=36",
+        "coordinate_precision_degrees": 0.001,
+        "location_accuracy": "Approximate creek-estuary locator from the West Coast Estuary Inventory; not beach access or a mapped surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.42808,
+          42.4167
+        ]
+      },
+      "properties": {
+        "id": "surf-or-gold-beach-south-jetty",
+        "name": "Gold Beach South Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/gold-beach-south-jetty",
+        "coordinate_source_url": "https://www.waterqualitydata.us/provider/STORET/21ORBCH/21ORBCH-36334/",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Approximate beach-area locator using the monitoring site 250 m south of the south jetty. Source datum NAD83; not a mapped entry or surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    }
+  ]
+}

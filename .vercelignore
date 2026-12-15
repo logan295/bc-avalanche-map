@@ -1,0 +1,11 @@
+.git
+.vercel
+secrets.env
+.env*
+/data/
+history.db*
+__pycache__
+tests
+**/__pycache__
+**/*.pyc
+.DS_Store

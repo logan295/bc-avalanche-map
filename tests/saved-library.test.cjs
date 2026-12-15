@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),Store=require('../static/saved-library.js');
+let value=null;const storage={getItem:()=>value,setItem:(_,next)=>value=next};const store=new Store(storage);
+const draft={name:'A & B <loop>',region:'oregon',activity:'hike',start:{name:'Start',coord:[-121,44]},end:{name:'Finish',coord:[-121.01,44.01]},via:[{name:'Pass',coord:[-121.005,44.005]}],legs:[[[-121,44],[-121.005,44.005]],[[-121.006,44.006],[-121.01,44.01]]],length_m:1900,source_features:[{properties:{id:'osm-way-1',access:'yes'},geometry:{type:'LineString',coordinates:[[-121,44],[-121.005,44.005]]}}]};
+const first=store.put(draft);assert.equal(store.list().length,1);assert.equal(new Store(storage).get(first.id).via[0].name,'Pass');assert.deepEqual(store.get(first.id).legs,draft.legs,'Source legs survive reopening without a fabricated connector');
+const gpx=Store.gpx(first);assert.equal((gpx.match(/<trkseg>/g)||[]).length,2);assert.ok(gpx.includes('A &amp; B &lt;loop&gt;'));
+store.rename(first.id,'Summer approach');assert.equal(store.get(first.id).name,'Summer approach');assert.equal(store.list().length,1);
+const original=value;assert.throws(()=>store.put({...draft,legs:[[[NaN,44],[-121,44]]]}),/valid mapped geometry/);assert.equal(value,original,'Invalid save does not modify stored records');
+const limited=new Store({getItem:()=>original,setItem:()=>{throw Error('quota');}});assert.throws(()=>limited.put(draft),/Export GPX/);
+value='{broken';assert.deepEqual(store.list(),[]);assert.ok(store.problem);assert.throws(()=>store.put(draft),/preserved/);assert.equal(value,'{broken','Malformed storage is preserved, not silently overwritten');
+value=original;store.remove(first.id);assert.equal(store.list().length,0);
+const backpack={...draft,name:'Long backpacking itinerary',activity:'backpack',via:Array.from({length:64},(_,i)=>({name:'Stop '+i,coord:[-121+i/1000,44],day:Math.floor(i/8)+1,overnight:i%8===7})),legs:Array.from({length:65},()=>draft.legs[0]),itinerary:{days:8,legs:[{name:'Ridge approach',day:1,overnight:'Mapped campsite'}]}};
+const trip=store.put(backpack);assert.equal(store.get(trip.id).via.length,64);assert.equal(store.get(trip.id).activity,'backpack');assert.equal(store.get(trip.id).via[7].overnight,true);assert.deepEqual(store.get(trip.id).itinerary,backpack.itinerary);assert.throws(()=>store.put({...backpack,via:[...backpack.via,backpack.via[0]]}),/valid mapped geometry/);
+console.log('Saved route persistence, waypoints, separate GPX legs, rename, source metadata, quota and corrupt-storage preservation passed.');

@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+let now=0,frame=0;const frames=[],costs=new Map();
+const context={performance:{now:()=>now},Map,Set,WeakMap,console,requestAnimationFrame:fn=>frames.push(fn),markerRole:()=> 'hiking',MapMarkerRoles:{hiking:{label:'Hiking'}},mapPin:()=>({})};vm.createContext(context);
+vm.runInContext(fs.readFileSync('static/layer-render-budget.js','utf8')+'\n'+fs.readFileSync('static/google-3d.js','utf8')+';this.Budget=LayerRenderBudget;this.Scene=GoogleTerrainScene;',context);
+class Native{constructor(options){Object.assign(this,options);this.dataset={};now++;costs.set(frame,(costs.get(frame)||0)+1);}append(){}addEventListener(){}remove(){if(this.parentElement){now++;costs.set(frame,(costs.get(frame)||0)+1);}this.parentElement=null;}}
+function scene(){const s=new context.Scene({clientWidth:800,clientHeight:600},{});s.lib={Polyline3DInteractiveElement:Native};s.element={append:e=>e.parentElement=s.element};s.viewportBounds=()=>({w:0,s:0,e:1,n:1});s.iconsVisible=false;s.recreationData={features:Array.from({length:120},(_,i)=>({type:'Feature',properties:{id:'trail-'+i,name:'Trail '+i,category:'trail'},geometry:{type:'LineString',coordinates:[[.1,.1],[.2,.2]]}}))};return s;}
+async function drain(){for(let i=0;frames.length&&i<200;i++){const callbacks=frames.splice(0);frame++;now=frame*16;callbacks.forEach(fn=>fn(now));for(let j=0;j<8;j++)await Promise.resolve();}}
+(async()=>{
+ const a=scene(),b=scene(),first=a.renderRecreation(),second=b.renderRecreation();
+ assert.equal(frames.length,1,'Concurrent layers share one pending animation frame');assert.equal([...a.recreationRecords.values()].length,3,'New geometry yields after the shared three-millisecond allowance');assert.equal(b.recreationRecords.size,0,'A second layer cannot spend a fresh budget in the same frame');
+ await drain();await Promise.all([first,second]);assert.equal(a.recreationRecords.size,120);assert.equal(b.recreationRecords.size,120);assert(Math.max(...costs.values())<=3,'Total native creation across both layers stays in the same frame allowance');
+ const original=[...a.recreationRecords.values()].map(r=>r.lines[0]);const warm=a.renderRecreation();await drain();await warm;assert.deepEqual([...a.recreationRecords.values()].map(r=>r.lines[0]),original,'Warm rendering retains native line identities');
+ now+=10;const interrupted=a.renderRecreation();a.recreationData={features:[]};const clear=a.renderRecreation();await drain();await Promise.all([interrupted,clear]);assert([...a.recreationRecords.values()].every(r=>!r.active&&r.lines.every(el=>!el.parentElement)),'An interrupted render cannot resurrect a cleared layer');
+ const mixed=scene(),land=scene();const drawing=mixed.renderRecreation(),ownership=land.setOwnershipOverlay('land',Array.from({length:60},(_,i)=>({key:String(i),path:[[.1,.1],[.2,.2]],color:'#17723e'})));await drain();await Promise.all([drawing,ownership]);assert(Math.max(...costs.values())<=3,'Recreation, ownership and removal all observe the same frame allowance after resuming');
+ console.log('Shared frame budget, dense progressive draw, native reuse and superseded-generation cancellation passed.');
+})().catch(error=>{console.error(error);process.exitCode=1});

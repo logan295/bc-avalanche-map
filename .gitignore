@@ -1,0 +1,29 @@
+# Secrets - never commit real credentials. Copy secrets.env.example to secrets.env and fill
+# in your own values; secrets.env itself is gitignored.
+secrets.env
+
+# Local accumulated CAIC forecast history (SQLite). This is per-install state, not source -
+# each deploy/install builds up its own archive over time.
+history.db
+history.db-journal
+
+# Daily CAIC forecast files written by fetch_caic.py (data/caic/YYYY-MM-DD.json) and its
+# launchd log - also per-install state.
+/data/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Hosted deployment metadata and pulled environment files
+.vercel/
+.env*
+!.env.example
+.vercel

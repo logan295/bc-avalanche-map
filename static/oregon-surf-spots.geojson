@@ -1,0 +1,1180 @@
+{
+  "type": "FeatureCollection",
+  "name": "Oregon public surf spot locators",
+  "coverage_note": "Publicly documented surf locators from the cited directory. Names may describe adjacent breaks or aliases; not a verified inventory of every break or legal beach access. Coordinates retain the source precision.",
+  "source_directory": "https://www.surf-forecast.com/provinces/Oregon/breaks",
+  "checked_at": "2026-12-14",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.94,
+          45.98
+        ]
+      },
+      "properties": {
+        "id": "surf-or-seaside-cove",
+        "name": "Seaside Cove",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Seaside-Cove/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.98,
+          45.96
+        ]
+      },
+      "properties": {
+        "id": "surf-or-seaside-point",
+        "name": "Seaside Point",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Seaside-Point/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.99,
+          45.94
+        ]
+      },
+      "properties": {
+        "id": "surf-or-indian-head-1",
+        "name": "Indian Head",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Indian-Head-1/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.98,
+          45.93
+        ]
+      },
+      "properties": {
+        "id": "surf-or-indian-beach",
+        "name": "Indian Beach / Ecola",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Indian-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Indian Beach/Ecola State Park"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.97,
+          45.89
+        ]
+      },
+      "properties": {
+        "id": "surf-or-cannon-beach",
+        "name": "Cannon Beach / Tolovana",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Cannon-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Cannon Beach/Tolovana Beach"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.97,
+          45.88
+        ]
+      },
+      "properties": {
+        "id": "surf-or-needles-1",
+        "name": "Needles",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Needles-1/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.96,
+          45.85
+        ]
+      },
+      "properties": {
+        "id": "surf-or-arcadia-1",
+        "name": "Arcadia",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Arcadia-1/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.97,
+          45.76
+        ]
+      },
+      "properties": {
+        "id": "surf-or-oswald-west-state-park",
+        "name": "Short Sands / Oswald West",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Oswald-West-State-Park/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "aliases": [
+          "Smugglers Cove"
+        ],
+        "additional_sources": [
+          "https://www.surf-forecast.com/breaks/Smugglers-Cove-1/forecasts/latest/six_day"
+        ],
+        "source_name": "Oswald State Park/Short Sands"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.95,
+          45.74
+        ]
+      },
+      "properties": {
+        "id": "surf-or-neakahine-point",
+        "name": "Neahkahnie Point",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Neakahine-Point/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Neakahine Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.94,
+          45.7
+        ]
+      },
+      "properties": {
+        "id": "surf-or-manzanita",
+        "name": "Manzanita",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Manzanita/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.95,
+          45.61
+        ]
+      },
+      "properties": {
+        "id": "surf-or-rockaway_2",
+        "name": "Rockaway",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Rockaway_2/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.96,
+          45.5
+        ]
+      },
+      "properties": {
+        "id": "surf-or-barview-jetty",
+        "name": "Barview Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Barview-Jetty/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.96722,
+          45.475
+        ]
+      },
+      "properties": {
+        "id": "surf-or-short-beach",
+        "name": "Short Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/short-beach",
+        "coordinate_source_url": "https://en.wikipedia.org/wiki/Short_Beach_(Oregon)",
+        "coordinate_precision_degrees": 0.001,
+        "location_accuracy": "Approximate beach locator; geographic beach feature, not an entry or parking point.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.9707,
+          45.4602
+        ]
+      },
+      "properties": {
+        "id": "surf-or-oceanside",
+        "name": "Oceanside",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/oceanside",
+        "coordinate_source_url": "https://www.oregon.gov/oha/ph/healthyenvironments/recreation/beachwaterquality/pages/beaches.aspx",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Beach-area locator at the Oregon Health Authority Oceanside monitoring site; current access is unverified.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.98,
+          45.34
+        ]
+      },
+      "properties": {
+        "id": "surf-or-cape-lookout",
+        "name": "Cape Lookout",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Cape-Lookout/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.97,
+          45.2
+        ]
+      },
+      "properties": {
+        "id": "surf-or-pacific-city_gas-chambers",
+        "name": "Pacific City-Gas Chambers",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Pacific-City_Gas-Chambers/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.97,
+          45.19
+        ]
+      },
+      "properties": {
+        "id": "surf-or-pacific-city",
+        "name": "Pacific City/Cape Kiwanda",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Pacific-City/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.01,
+          45.0
+        ]
+      },
+      "properties": {
+        "id": "surf-or-roads-end",
+        "name": "Roads End",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Roads-End/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.03,
+          44.95
+        ]
+      },
+      "properties": {
+        "id": "surf-or-lincolne-city-nelscott-reef",
+        "name": "Lincoln City Nelscott Reef",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Lincolne-City-Nelscott-Reef/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.03,
+          44.94
+        ]
+      },
+      "properties": {
+        "id": "surf-or-lincoln-city",
+        "name": "Lincoln City",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Lincoln-City/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.03,
+          44.93
+        ]
+      },
+      "properties": {
+        "id": "surf-or-taft-siltetz-river",
+        "name": "Taft / Siletz River",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Taft-Siltetz-River/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Taft (Siltetz River)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.04,
+          44.89
+        ]
+      },
+      "properties": {
+        "id": "surf-or-gleneden-beach",
+        "name": "Gleneden Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Gleneden-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.06,
+          44.84
+        ]
+      },
+      "properties": {
+        "id": "surf-or-boiler-bay",
+        "name": "Boiler Bay",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Boiler-Bay/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.07,
+          44.75
+        ]
+      },
+      "properties": {
+        "id": "surf-or-otter-rock",
+        "name": "Otter Rock",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Otter-Rock/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.06,
+          44.74
+        ]
+      },
+      "properties": {
+        "id": "surf-or-devil-s-punch-beverly-beach",
+        "name": "Beverly Beach / Devils Punchbowl",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Devil-s-Punch-Beverly-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Devil s Punch Beverly Beach"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.07,
+          44.69
+        ]
+      },
+      "properties": {
+        "id": "surf-or-moolack",
+        "name": "Moolack",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Moolack/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.07,
+          44.68
+        ]
+      },
+      "properties": {
+        "id": "surf-or-north-agate",
+        "name": "North Agate",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/North-Agate/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.08,
+          44.67
+        ]
+      },
+      "properties": {
+        "id": "surf-or-avalanche",
+        "name": "Avalanche",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Avalanche/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.06,
+          44.65
+        ]
+      },
+      "properties": {
+        "id": "surf-or-agate-beach",
+        "name": "Agate Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Agate-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.0626,
+          44.6392
+        ]
+      },
+      "properties": {
+        "id": "surf-or-nye-beach",
+        "name": "Nye Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/nye-beach",
+        "coordinate_source_url": "https://www.oregon.gov/oha/ph/healthyenvironments/recreation/beachwaterquality/pages/beaches.aspx",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Beach-area locator at the Oregon Health Authority Nye Beach monitoring site, not an exact surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.07,
+          44.62
+        ]
+      },
+      "properties": {
+        "id": "surf-or-newport_the-box",
+        "name": "Newport-The Box",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Newport_The-Box/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.07,
+          44.6
+        ]
+      },
+      "properties": {
+        "id": "surf-or-newport_south-beach",
+        "name": "Newport-South Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Newport_South-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.1,
+          44.31
+        ]
+      },
+      "properties": {
+        "id": "surf-or-yachats",
+        "name": "Yachats",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Yachats/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.14,
+          44.02
+        ]
+      },
+      "properties": {
+        "id": "surf-or-florence_north-jetty",
+        "name": "Florence-North Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Florence_North-Jetty/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.14,
+          44.01
+        ]
+      },
+      "properties": {
+        "id": "surf-or-florence_south-jetty",
+        "name": "Florence-South Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Florence_South-Jetty/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.21,
+          43.67
+        ]
+      },
+      "properties": {
+        "id": "surf-or-winchester-bay",
+        "name": "Winchester Bay / Umpqua Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Winchester-Bay/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Winchesteer Bay/Umpqua Jetty"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.33,
+          43.37
+        ]
+      },
+      "properties": {
+        "id": "surf-or-coos-bay-north",
+        "name": "Coos Bay North",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Coos-Bay-North/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.35,
+          43.35
+        ]
+      },
+      "properties": {
+        "id": "surf-or-bastendorff-beach",
+        "name": "Bastendorff Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Bastendorff-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "aliases": [
+          "Coos Bay Bastendorf Beach"
+        ],
+        "additional_sources": [
+          "https://www.surf-forecast.com/breaks/Coos-Bay-Bastendorf-Beach/forecasts/latest/six_day"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.35,
+          43.35
+        ]
+      },
+      "properties": {
+        "id": "surf-or-coos-bay_south-jetty",
+        "name": "Coos Bay-South Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Coos-Bay_South-Jetty/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.4,
+          43.31
+        ]
+      },
+      "properties": {
+        "id": "surf-or-simpsons-reef",
+        "name": "Simpsons Reef",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Simpsons-Reef/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.44,
+          43.09
+        ]
+      },
+      "properties": {
+        "id": "surf-or-bandon-beaches",
+        "name": "Bandon Beaches",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Bandon-Beaches/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.49,
+          42.74
+        ]
+      },
+      "properties": {
+        "id": "surf-or-port-orford",
+        "name": "Port Orford",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Port-Orford/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.478,
+          42.73569
+        ]
+      },
+      "properties": {
+        "id": "surf-or-hubbard-creek",
+        "name": "Hubbard Creek",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://traveloregon.com/things-to-do/eat-drink/restaurants/seek-out-adventure-in-port-orford/",
+        "coordinate_source_url": "https://www.scienceforconservation.org/assets/downloads/West-Coast-Estuary-Inventory-2014.pdf#page=36",
+        "coordinate_precision_degrees": 0.001,
+        "location_accuracy": "Approximate creek-estuary locator from the West Coast Estuary Inventory; not beach access or a mapped surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.4,
+          42.58
+        ]
+      },
+      "properties": {
+        "id": "surf-or-frankport",
+        "name": "Frankport",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Frankport/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.42,
+          42.5
+        ]
+      },
+      "properties": {
+        "id": "surf-or-nesika-beach",
+        "name": "Nesika Beach",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Nesika-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.43,
+          42.42
+        ]
+      },
+      "properties": {
+        "id": "surf-or-little-joes",
+        "name": "Little Joes/Between the Jetties",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Little-Joes/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.42808,
+          42.4167
+        ]
+      },
+      "properties": {
+        "id": "surf-or-gold-beach-south-jetty",
+        "name": "Gold Beach South Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Public surf directory / geographic reference",
+        "source_url": "https://currentsurf.com/surf-report/oregon/gold-beach-south-jetty",
+        "coordinate_source_url": "https://www.waterqualitydata.us/provider/STORET/21ORBCH/21ORBCH-36334/",
+        "coordinate_precision_degrees": 0.0001,
+        "location_accuracy": "Approximate beach-area locator using the monitoring site 250 m south of the south jetty. Source datum NAD83; not a mapped entry or surf lineup.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.43,
+          42.41
+        ]
+      },
+      "properties": {
+        "id": "surf-or-gold-beach",
+        "name": "Gold Beach/South Park/Hunter Creek",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Gold-Beach/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.42,
+          42.32
+        ]
+      },
+      "properties": {
+        "id": "surf-or-cape-sebastian",
+        "name": "Cape Sebastian",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Cape-Sebastian/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.32,
+          42.07
+        ]
+      },
+      "properties": {
+        "id": "surf-or-rainbow-rocks",
+        "name": "Rainbow Rocks",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Rainbow-Rocks/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.29,
+          42.05
+        ]
+      },
+      "properties": {
+        "id": "surf-or-brookings",
+        "name": "Brookings / South Jetty",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/Brookings/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14",
+        "source_name": "Brookings/South Jetty"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -124.26,
+          42.03
+        ]
+      },
+      "properties": {
+        "id": "surf-or-state-line",
+        "name": "State Line",
+        "category": "surf",
+        "kind": "Surf spot",
+        "region": "oregon",
+        "source": "Surf-Forecast public spot locator",
+        "source_url": "https://www.surf-forecast.com/breaks/State-Line/forecasts/latest/six_day",
+        "coordinate_precision_degrees": 0.01,
+        "location_accuracy": "Approximate coastal spot locator (source rounded to 0.01\u00b0); not a mapped entry point or parking location.",
+        "checked_at": "2026-12-14"
+      }
+    }
+  ],
+  "aliases_note": "Duplicate forecast-horizon entries removed. Short Sands/Smugglers Cove and Bastendorff/Coos Bay Bastendorf are retained as aliases.",
+  "supplement_note": "Additional surf entries cross-checked against CurrentSurf and Travel Oregon; geography from linked beach, monitoring-site and estuary references."
+}

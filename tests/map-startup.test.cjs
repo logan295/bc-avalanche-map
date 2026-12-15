@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');const context={Map,structuredClone,queueMicrotask};vm.createContext(context);vm.runInContext(fs.readFileSync('static/map-data.js','utf8')+'\nthis.Store=MapDataStore;this.Bounds=MapBounds',context);
+const map=new context.Store({center:[-123,44],zoom:7,sources:{},layers:[]});map.flyTo({center:[-121.88,44.4],zoom:14});
+map.attachScene({center:{lng:-124,lat:42},viewZoom:8,element:{heading:0,tilt:45}});map.syncCamera();const pending=map.takePendingCamera();assert.equal(pending.center.lng,-121.88);assert.equal(pending.center.lat,44.4);assert.equal(pending.zoom,14);assert.equal(map.takePendingCamera(),null,'Deferred request is consumed once');
+const boundsMap=new context.Store({center:[-123,44],zoom:7,sources:{},layers:[]});boundsMap.fitBounds(new context.Bounds([[-122,44],[-121,45]]));assert.equal(JSON.stringify(boundsMap.takePendingCamera().bounds),'[[-122,44],[-121,45]]');
+console.log('Place and bounds navigation requested before Google loads survives initial camera synchronization.');

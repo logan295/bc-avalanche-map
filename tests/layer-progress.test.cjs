@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),{LayerProgressRegistry}=require('../static/layer-progress.js');
+const progress=new LayerProgressRegistry();progress.set({id:'contours',label:'Contours',phase:'fetching'});assert.equal(progress.snapshot()[0].percent,null,'Unknown network work has no invented percent');
+progress.set({id:'contours',phase:'drawing',done:20,total:80});assert.equal(progress.snapshot()[0].percent,25);progress.set({id:'ownership',phase:'preparing'});assert.equal(progress.snapshot().length,2);progress.finish('contours');assert.equal(progress.snapshot().length,1);progress.set({id:'ownership',phase:'error',message:'Source unavailable'});assert.equal(progress.snapshot()[0].phase,'error');progress.clearErrors();assert.deepEqual(progress.snapshot(),[]);
+console.log('Layer progress reports actual draw counts, unknown fetch duration, independent completion and persistent errors.');

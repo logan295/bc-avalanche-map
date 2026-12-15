@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "name": "washington-county.sqlite3",
+      "size": 471252992,
+      "sha256": "d8b9c9ccc4f9fa99bf797bb1608d4640fde894eb050b1bc39c66205d9e08d2a6",
+      "parts": [
+        "washington-county.sqlite3.part-000.gz",
+        "washington-county.sqlite3.part-001.gz",
+        "washington-county.sqlite3.part-002.gz",
+        "washington-county.sqlite3.part-003.gz",
+        "washington-county.sqlite3.part-004.gz",
+        "washington-county.sqlite3.part-005.gz"
+      ]
+    }
+  ]
+}

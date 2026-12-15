@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const Settings=require('../static/map-navigation.js');
+let saved='{broken';const storage={getItem:()=>saved,setItem:(_,v)=>saved=v};
+const s=new Settings(storage);assert.equal(s.value.scrollSpeed,1);
+s.update({scrollSpeed:99,orbitSpeed:-1,invertZoom:'yes',invertHorizontal:true,foreign:true});
+assert.equal(s.value.scrollSpeed,3);assert.equal(s.value.orbitSpeed,.25);assert.equal(s.value.invertZoom,false);assert.equal('foreign'in s.value,false);
+assert.deepEqual(new Settings(storage).value,s.value);
+s.reset();assert.deepEqual(s.orbitDelta(10,10),[-2.5,1.7999999999999998]);
+const base=s.wheelFactor(100);s.update({invertZoom:true});assert.ok(Math.abs(base*s.wheelFactor(100)-1)<1e-12);
+s.update({invertHorizontal:true,invertVertical:true});assert.deepEqual(s.orbitDelta(10,10),[2.5,-1.7999999999999998]);
+s.reset();assert.equal(s.wheelFactor(1,1),s.wheelFactor(16));assert.ok(Number.isFinite(s.wheelFactor(1e20)));
+console.log('Navigation preference validation, persistence, units and inversion passed.');

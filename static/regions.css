@@ -1,0 +1,5 @@
+.region-switcher{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 12px;border:1px solid var(--border,#dce2e9);border-radius:14px;background:var(--surface,#fff)}
+.region-switcher label{font-size:12px;color:var(--muted,#677482);font-weight:500}
+.region-switcher select{flex:1;min-width:0;background:transparent;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;outline-offset:4px}
+.map-category-badge{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 1px #07142220)}
+.destination-icon:has(.map-category-badge){background:transparent!important;border:0!important}

@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "name": "colorado-trails.sqlite3",
+      "size": 148140032,
+      "sha256": "0f6fd31cc2296c881092e7d695d78566e5383de5bfd0cba66afb8f655ef7eec9",
+      "parts": [
+        "colorado-trails.sqlite3.part-000.gz",
+        "colorado-trails.sqlite3.part-001.gz"
+      ]
+    },
+    {
+      "name": "place-reports.sqlite3",
+      "size": 182550528,
+      "sha256": "26f009c9ace9dac92bff142bf84dbb67cd0f182794017b4923dbe715cadc1fa9",
+      "parts": [
+        "place-reports.sqlite3.part-000.gz",
+        "place-reports.sqlite3.part-001.gz",
+        "place-reports.sqlite3.part-002.gz"
+      ]
+    }
+  ]
+}

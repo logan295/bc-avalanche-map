@@ -1,0 +1,107 @@
+{
+  "hiking": {
+    "label": "Hiking",
+    "color": "#b1d8ff",
+    "src": "/icons/categories/hiking.svg",
+    "map_src": "/icons/categories/native24/hiking.svg",
+    "map_size": 24
+  },
+  "bike": {
+    "label": "Mountain biking",
+    "color": "#ffc091",
+    "src": "/icons/categories/bike.svg",
+    "map_src": "/icons/categories/native24/bike.svg",
+    "map_size": 24
+  },
+  "ski": {
+    "label": "Resort skiing",
+    "color": "#a8dbf4",
+    "src": "/icons/categories/ski.svg",
+    "map_src": "/icons/categories/native24/ski.svg",
+    "map_size": 24
+  },
+  "backcountry": {
+    "label": "Ski touring",
+    "color": "#d3b8f4",
+    "src": "/icons/categories/backcountry.svg",
+    "map_src": "/icons/categories/native24/backcountry.svg",
+    "map_size": 24
+  },
+  "backpacking": {
+    "label": "Camping",
+    "color": "#ebc999",
+    "src": "/icons/categories/backpacking.svg",
+    "map_src": "/icons/categories/native24/backpacking.svg",
+    "map_size": 24
+  },
+  "parking": {
+    "label": "Parking",
+    "color": "#b4ccff",
+    "src": "/icons/categories/parking.svg",
+    "map_src": "/icons/categories/native24/parking.svg",
+    "map_size": 24
+  },
+  "trailhead": {
+    "label": "Trailhead",
+    "color": "#97e3cd",
+    "src": "/icons/categories/trailhead.svg",
+    "map_src": "/icons/categories/native24/trailhead.svg",
+    "map_size": 24
+  },
+  "peak": {
+    "label": "Peak",
+    "color": "#b7cbef",
+    "src": "/icons/categories/peak.svg",
+    "map_src": "/icons/categories/native24/peak.svg",
+    "map_size": 24
+  },
+  "place": {
+    "label": "Saved place",
+    "color": "#99dfbf",
+    "src": "/icons/categories/place.svg",
+    "map_src": "/icons/categories/native24/place.svg",
+    "map_size": 24
+  },
+  "lift": {
+    "label": "Ski lift",
+    "color": "#efb7cb",
+    "src": "/icons/categories/lift.svg",
+    "map_src": "/icons/categories/native24/lift.svg",
+    "map_size": 24
+  },
+  "climb": {
+    "label": "Climbing",
+    "color": "#f1d987",
+    "src": "/icons/categories/climb.svg",
+    "map_src": "/icons/categories/native24/climb.svg",
+    "map_size": 24
+  },
+  "weather": {
+    "label": "Weather",
+    "color": "#d4e7f3",
+    "src": "/icons/categories/weather.svg",
+    "map_src": "/icons/categories/native24/weather.svg",
+    "map_size": 24
+  },
+  "snow": {
+    "label": "Snow depth",
+    "color": "#b7e9ef",
+    "src": "/icons/categories/snow.svg",
+    "map_src": "/icons/categories/native24/snow.svg",
+    "map_size": 24
+  },
+  "ownership": {
+    "label": "Land ownership",
+    "color": "#a8d4b2",
+    "src": "/icons/categories/ownership.svg",
+    "map_src": "/icons/categories/native24/ownership.svg",
+    "map_size": 24
+  },
+  "surf": {
+    "label": "Surf spot",
+    "color": "#b5ded8",
+    "src": "/icons/categories/surf.svg",
+    "map_src": "/icons/categories/native24/surf.svg",
+    "map_size": 24
+  }
+}

@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),W=require('../static/weather.js');
+assert.deepEqual(W.total([{precipitation:{snowQpf:{quantity:0,unit:'INCHES'}}},{precipitation:{snowQpf:{quantity:1.2,unit:'INCHES'}}},{}],'snowQpf'),{value:1.2,count:2,total:3,unit:'INCHES'});
+assert.equal(W.total([{},{}],'qpf').value,null,'Missing precipitation is unknown, never zero');
+assert.equal(W.total([{precipitation:{qpf:{quantity:0}}}],'qpf').value,0,'Reported zero remains zero');
+assert.equal(W.daysAmount({daytimeForecast:{precipitation:{snowQpf:{quantity:1}}},nighttimeForecast:{}},'snowQpf').value,null,'Incomplete day must not be represented as a full-day snow total');
+assert.equal(W.daysAmount({daytimeForecast:{precipitation:{snowQpf:{quantity:1}}},nighttimeForecast:{precipitation:{snowQpf:{quantity:2}}}},'snowQpf').value,3);
+assert.equal(W.icon({iconBaseUri:'https://maps.gstatic.com/weather/v1/snow'}),'https://maps.gstatic.com/weather/v1/snow.svg');
+assert.equal(W.icon({iconBaseUri:'javascript:alert(1)'}),null);
+console.log('Weather quantities, incomplete periods, zero values, totals and icon URLs passed.');
+const H=3600000,now=Date.parse('2026-12-14T09:30:00Z'),anchor=Math.floor(now/H)*H;
+const history=Array.from({length:24},(_,i)=>({interval:{startTime:new Date(anchor-(i+1)*H).toISOString(),endTime:new Date(anchor-i*H).toISOString()},precipitation:{snowQpf:{quantity:i%2?25.4:1,unit:i%2?'MILLIMETERS':'INCHES'}}}));
+let period=W.period(history,'snowQpf',{unit:'INCHES',past:true,now});assert.equal(period.value,24);assert.equal(period.complete,true);
+assert.ok(Math.abs(W.period(history,'snowQpf',{unit:'MILLIMETERS',past:true,now}).value-24*25.4)<1e-9);
+period=W.period(history.slice(0,23),'snowQpf',{past:true,now});assert.equal(period.value,null,'Partial history is not shown as a complete24h total');assert.equal(period.reported,23);assert.equal(period.count,23);
+assert.equal(W.period([...history.slice(0,23),history[0]],'snowQpf',{past:true,now}).count,23,'Duplicate hours never inflate coverage');
+const zero=history.map(h=>({...h,precipitation:{snowQpf:{quantity:0,unit:'INCHES'}}}));assert.equal(W.period(zero,'snowQpf',{past:true,now}).value,0,'24reported zeroes are a truezero');
+const unknown=history.map((h,i)=>i? h:{...h,precipitation:{snowQpf:{quantity:0,unit:'UNIT_UNSPECIFIED'}}});assert.equal(W.period(unknown,'snowQpf',{past:true,now}).value,null,'Unknown units cannot silently become inches');
+const forecast=history.map((h,i)=>({...h,interval:{startTime:new Date(anchor+i*H).toISOString(),endTime:new Date(anchor+(i+1)*H).toISOString()}}));assert.equal(W.period(forecast,'snowQpf',{past:true,now}).count,0,'Forecast snowfall never enters the past24h total');assert.equal(W.period(forecast,'snowQpf',{past:false,now}).value,24);
+const stale=history.map(h=>({...h,interval:{startTime:new Date(Date.parse(h.interval.startTime)-H).toISOString(),endTime:new Date(Date.parse(h.interval.endTime)-H).toISOString()}}));assert.equal(W.period(stale,'snowQpf',{past:true,now}).count,23,'Stale history cannot claim current24h coverage');
+assert.equal(W.convertAmount(-1,'INCHES','MILLIMETERS'),null);assert.equal(W.convertAmount(25.4,'MILLIMETERS','INCHES'),1);
+console.log('Historical snowfall separation, interval coverage, missing/zero amounts and unit conversions passed.');
+
+assert.equal(W.cardinal('WEST_SOUTHWEST'),'WSW');assert.equal(W.cardinal('NORTH_NORTHEAST'),'NNE');assert.equal(W.cardinal('NORTH'),'N');assert.equal(W.cardinal('CARDINAL_DIRECTION_UNSPECIFIED'),'');

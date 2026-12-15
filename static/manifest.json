@@ -1,0 +1,31 @@
+{
+  "name": "BC Mapping",
+  "short_name": "BC Mapping",
+  "description": "Explore Colorado in satellite 3D with public trails, route planning, avalanche forecasts, snow and weather.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101d2e",
+  "theme_color": "#101d2e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/bc-mapping-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/bc-mapping-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/bc-mapping-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

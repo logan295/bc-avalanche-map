@@ -1,0 +1,18 @@
+@media(max-width:700px){
+ body[data-mobile-surface] #workspace,body[data-mobile-surface] #contextInspector,body[data-mobile-surface] #mapKeyWidget{visibility:hidden!important;pointer-events:none!important}
+ body[data-mobile-surface=workspace] #workspace:not([hidden]),body[data-mobile-surface=inspector] #contextInspector:not([hidden]),body[data-mobile-surface=key] #mapKeyWidget:not([hidden]){visibility:visible!important;pointer-events:auto!important}
+ body[data-mobile-surface] #workspace,body[data-mobile-surface] #contextInspector,body[data-mobile-surface] #mapKeyWidget{left:64px!important;right:auto!important;top:74px!important;bottom:auto!important;width:min(336px,calc(100vw - 84px))!important;max-width:min(336px,calc(100vw - 84px))!important;transform:none!important}
+ body[data-mobile-surface] #appHeader{z-index:80!important}
+ body[data-mobile-surface] #peakResults{visibility:hidden!important;pointer-events:none!important}
+ body[data-mobile-surface=search] #peakResults{visibility:visible!important;pointer-events:auto!important;position:fixed!important;left:64px!important;right:auto!important;top:74px!important;width:calc(100vw - 84px)!important;max-width:336px!important;margin:0!important;padding:8px!important;background:#111317!important;border-radius:16px!important;box-shadow:var(--widget-shadow)!important}
+ body[data-mobile-surface]:not([data-mobile-surface=none]) #routeDock,body[data-mobile-surface]:not([data-mobile-surface=none]) #layerLoadStatus{display:none!important}
+ body[data-mobile-surface] #showWorkspace{display:none!important}
+ body[data-mobile-surface]:has(dialog[open]) #workspace,body[data-mobile-surface]:has(dialog[open]) #contextInspector,body[data-mobile-surface]:has(dialog[open]) #mapKeyWidget{visibility:hidden!important;pointer-events:none!important}
+ body[data-mobile-surface] dialog{left:64px!important;right:auto!important;top:74px!important;bottom:auto!important;margin:0!important;width:calc(100vw - 84px)!important;max-width:336px!important;max-height:calc(100dvh - 104px)!important;border-radius:16px!important;background:#111317!important;color:var(--ink)!important}
+ body[data-mobile-surface] dialog::backdrop{background:transparent!important;backdrop-filter:none!important}
+}
+/* Navigation returns in map mode; it never sits under the active card. */
+@media(max-width:700px){body[data-mobile-surface]:not([data-mobile-surface=none]) #mapTools{visibility:hidden!important;pointer-events:none!important}}
+@media(max-width:700px){body[data-mobile-surface]:not([data-mobile-surface=none]) #routeProgressMap{display:none!important}}
+@media(max-width:700px){#appRail [data-tooltip]::after,#mapTools [data-tooltip]::after{display:none!important}}
+@media(hover:none){[data-tooltip]::after{display:none!important}}

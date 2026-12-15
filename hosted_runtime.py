@@ -1,0 +1,66 @@
+"""Prepare bundled, versioned SQLite snapshots in Vercel's writable scratch space.
+
+The two functions have separate filesystems. The county dataset fits on its own;
+the main function holds trails and a writable copy of the saved report snapshot.
+No local secrets, generated caches, or background workers are deployed.
+"""
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+
+ROOT = Path(__file__).resolve().parent
+_LOCK = threading.Lock()
+_READY = set()
+
+
+def extract(group, target):
+    source = ROOT / 'deployment-data' / group
+    manifest = json.loads((source / 'manifest.json').read_text())
+    target.mkdir(parents=True, exist_ok=True)
+    for entry in manifest['files']:
+        destination = target / entry['name']
+        marker = target / (entry['name'] + '.sha256')
+        if destination.exists() and marker.exists() and marker.read_text() == entry['sha256']:
+            continue
+        digest = hashlib.sha256()
+        stage = destination.with_suffix('.extracting')
+        try:
+            with stage.open('wb') as output:
+                for part in entry['parts']:
+                    with gzip.open(source / part, 'rb') as stream:
+                        while True:
+                            block = stream.read(1024 * 1024)
+                            if not block:
+                                break
+                            output.write(block)
+                            digest.update(block)
+            if stage.stat().st_size != entry['size'] or digest.hexdigest() != entry['sha256']:
+                raise RuntimeError('Bundled map dataset failed its integrity check.')
+            stage.replace(destination)
+            marker.write_text(entry['sha256'])
+        finally:
+            stage.unlink(missing_ok=True)
+
+
+def configure(group):
+    with _LOCK:
+        if group in _READY:
+            return
+        scratch = Path(tempfile.gettempdir()) / ('bc-mapping-' + group)
+        extract(group, scratch)
+        import server
+        server.DB_PATH = str(scratch / 'history.db')
+        server.report_store.DB_PATH = str(scratch / 'place-reports.sqlite3')
+        server.fetch_caic.DATA_DIR = str(scratch / 'caic')
+        server.recreation.CACHE = str(scratch / 'recreation')
+        server.public_layers.CACHE = str(scratch / 'public-layers')
+        server.oregon_forecast.CACHE = str(scratch / 'oregon-forecasts')
+        if group == 'county':
+            server.county_layers.DATABASE = scratch / 'washington-county.sqlite3'
+        else:
+            server.colorado_trails.DATABASE = scratch / 'colorado-trails.sqlite3'
+        _READY.add(group)
