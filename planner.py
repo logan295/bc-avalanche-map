@@ -60,6 +60,8 @@ def _request(provider, key, body):
             err = {}
         # Never relay provider messages: they may include request details or credentials.
         code = err.get('status') if gemini else err.get('code')
+        if gemini and (e.code == 402 or err.get('code') == 'payment_required'):
+            raise ProviderError('Gemini prepaid credits are exhausted. Add credits to this project in Google AI Studio, then retry. Manual waypoints still work.', 402, 'gemini_credit_balance_exhausted') from e
         if gemini and e.code == 429:
             raise ProviderError('Gemini quota or rate limit reached. Check the project limits and billing in Google AI Studio, then retry. Manual waypoints still work.', 429, 'gemini_quota') from e
         if not gemini and (code in ('credit_balance_exhausted', 'insufficient_quota') or err.get('type') == 'insufficient_quota'):

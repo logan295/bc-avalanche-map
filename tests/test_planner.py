@@ -60,6 +60,18 @@ class PlannerTests(unittest.TestCase):
             with patch('urllib.request.urlopen', return_value=self.response(response)), self.assertRaises(RuntimeError):
                 planner.interpret(self.payload, {'GEMINI_API_KEY': 'test'})
 
+    def test_gemini_depleted_prepaid_credit_has_a_specific_actionable_error(self):
+        error = urllib.error.HTTPError('https://generativelanguage.googleapis.com', 402, 'Payment Required', {},
+            self.response({'error': {'code': 'payment_required', 'message': 'private request details'}}))
+        with patch('urllib.request.urlopen', side_effect=error) as call:
+            with self.assertRaises(planner.ProviderError) as ctx:
+                planner.interpret(self.payload, {'GEMINI_API_KEY': 'test', 'OPENAI_API_KEY': 'test'})
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(ctx.exception.status, 402)
+        self.assertEqual(ctx.exception.code, 'gemini_credit_balance_exhausted')
+        self.assertIn('Add credits', str(ctx.exception))
+        self.assertNotIn('private request', str(ctx.exception))
+
     def test_discovery_does_not_require_preloaded_location_ids(self):
         expected={'mode':'discover','area_query':'Minturn','start_query':None,'end_query':None,'waypoint_queries':[],'activity':'hike','distance_miles':4,'clarification':''}
         with patch('planner._generate',return_value=expected) as call:
