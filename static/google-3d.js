@@ -1,20 +1,28 @@
 /* Google Satellite 3D is the sole map renderer. */
 function sceneLayerProgress(method,...args){if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress[method](...args);}
 class GoogleTerrainScene {
-  constructor(container,{onFeature,onError,onReady,onCameraChange}){Object.assign(this,{container,onFeature,onError,onReady,onCameraChange,opacity:.25,polygons:[],navigation:0});}
-  async start(key,center,zoom){
+  constructor(container,{onFeature,onError,onReady,onCameraChange}){Object.assign(this,{container,onFeature,onError,onReady,onCameraChange,opacity:.15,polygons:[],navigation:0});}
+  async start(key,center,zoom,initial={}){
     window.gm_authFailure=()=>this.onError('Google rejected this key. Enable Maps JavaScript API in its Cloud project and check billing and website/API restrictions. Refresh this page after changing Cloud settings.');
     if(!this.lib){
       await GoogleTerrainScene.load(key);
-      this.lib=await google.maps.importLibrary('maps3d');
-      this.markerLib=await google.maps.importLibrary('marker');
-      this.element=new this.lib.Map3DElement({center:{lat:center.lat,lng:center.lng,altitude:2500},range:this.rangeForZoom(zoom),tilt:45,heading:0,mode:'HYBRID',defaultUIHidden:true,gestureHandling:'GREEDY'});
+      [this.lib,this.markerLib]=await Promise.all([google.maps.importLibrary('maps3d'),google.maps.importLibrary('marker')]);
+      this.element=new this.lib.Map3DElement({center:{lat:center.lat,lng:center.lng,altitude:2500},range:this.rangeForZoom(zoom),tilt:45,heading:0,mode:'HYBRID',...initial,defaultUIHidden:true,gestureHandling:'GREEDY'});
       this.element.addEventListener('gmp-error',()=>this.onError('Google 3D could not load. Check the browser key, website restrictions, API enablement and billing in Google Cloud.'));
-      this.element.addEventListener('gmp-steadychange',e=>{if(e.isSteady){clearTimeout(this.readyTimer);this.onReady();this.scheduleCameraChange();}});
+      this.element.addEventListener('gmp-steadychange',e=>{if(e.isSteady){this.alignBadgePixels();clearTimeout(this.readyTimer);this.onReady();this.scheduleCameraChange();}});
       for(const event of ['gmp-centerchange','gmp-rangechange','gmp-headingchange','gmp-tiltchange'])this.element.addEventListener(event,()=>{this.lastCameraEvent=performance.now();this.scheduleCameraChange();});
       this.element.addEventListener('gmp-pointermove',event=>{const p=event.position;if(p&&performance.now()-(this.lastPointer||0)>100){this.lastPointer=performance.now();this.onPointerMove?.([p.lng,p.lat]);}});
-      this.element.addEventListener('gmp-click',event=>{event.preventDefault();const p=event.position;if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))return;const coord=[p.lng,p.lat];if(this.onHistoryCoordinate?.(coord))return;const picked=this.onMapClick?.(coord);if(!picked)document.dispatchEvent(new Event('map-background-click'));this.onLocation?.(coord,'Map location',false);if(!picked)this.onInspectLocation?.(coord,event);});
+      this.element.addEventListener('gmp-click',event=>{event.preventDefault();const p=event.position;if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))return;const coord=[p.lng,p.lat];if(this.onHistoryCoordinate?.(coord))return;const picked=this.onMapClick?.(coord);if(!picked&&!event.placeId&&this.pickNearbyLine(coord))return;if(!picked)document.dispatchEvent(new Event('map-background-click'));this.onLocation?.(coord,'Map location',false);if(!picked)this.onInspectLocation?.(coord,event);});
       this.container.append(this.element);this.container.addEventListener('pointerdown',()=>{this.navigation++;Promise.resolve(this.element.stopCameraAnimation()).catch(()=>{});},{capture:true});this.element.addEventListener('gmp-headingchange',()=>this.onHeadingChange?.(this.element.heading));this.element.addEventListener('gmp-tiltchange',()=>this.onTiltChange?.(this.element.tilt));
+      // Recheck screen-space collisions after a panel opens, moves or collapses.
+      this.badgePanels=[...document.querySelectorAll('#appHeader,#appRail,#workspace,#mapTools,#routeDock,#contextInspector,#mapKeyWidget')];
+      const realign=()=>this.alignBadgePixels();
+      const resize=new ResizeObserver(realign);
+      for(const panel of this.badgePanels)resize.observe(panel);
+      for(const event of ['inspector-view-changed','workspace-view-changed','workspace-collapse'])document.addEventListener(event,realign);
+      document.addEventListener('pointerup',e=>{if(e.target.closest?.('[data-drag-handle]'))realign();});
+      document.addEventListener('transitionend',e=>{if(this.badgePanels.includes(e.target))realign();});
+      new MutationObserver(realign).observe(document.body,{attributes:true,attributeFilter:['class','data-mobile-surface']});
       this.readyTimer=setTimeout(()=>this.onReady(),20000);
     }
   }
@@ -36,7 +44,7 @@ class GoogleTerrainScene {
     const visible=id=>{const el=document.getElementById(id);if(!el||el.hidden||getComputedStyle(el).display==='none'||getComputedStyle(el).visibility==='hidden')return null;return el.getBoundingClientRect();};
     let left=16,right=W-16,top=16,bottom=H-16;const workspace=visible('workspace'),dock=visible('routeDock'),tools=visible('mapTools');
     if(innerWidth>700){if(workspace)left=Math.min(W-200,workspace.right+16);if(tools)right=tools.left-16;for(const id of ['contextInspector']){const r=visible(id);if(r)right=Math.min(right,r.left-16);}if(dock)bottom=dock.top-16;}
-    else{top=74;if(workspace){if(workspace.height<120)top=Math.max(top,workspace.bottom+12);else if(workspace.top>H*.35)bottom=workspace.top-12;else if(workspace.width<W*.6)left=workspace.right+12;}if(tools)right=tools.left-12;left=Math.max(64,left);if(dock&&dock.top>100)bottom=Math.min(bottom,dock.top-12);}
+    else{top=74;const inspector=visible('contextInspector');if(inspector&&inspector.top>H*.3)bottom=Math.min(bottom,inspector.top-12);if(workspace){if(workspace.height<120)top=Math.max(top,workspace.bottom+12);else if(workspace.top>H*.35)bottom=workspace.top-12;else if(workspace.width<W*.6)left=workspace.right+12;}if(tools)right=tools.left-12;left=Math.max(64,left);if(dock&&dock.top>100)bottom=Math.min(bottom,dock.top-12);}
     const heading=(this.element.heading||0)*Math.PI/180,cos=Math.cos(heading),sin=Math.sin(heading),tilt=Math.max(.3,Math.cos((this.element.tilt||0)*Math.PI/180));
     const projectedW=width*Math.abs(cos)+height*Math.abs(sin),projectedH=(height*Math.abs(cos)+width*Math.abs(sin))*tilt;
     const mpp=Math.max(projectedW/Math.max(180,right-left),projectedH/Math.max(180,bottom-top))*1.4,range=Math.max(1500,mpp*H/(2*Math.tan(35*Math.PI/360))),scale=2*range*Math.tan(35*Math.PI/360)/H;
@@ -45,10 +53,26 @@ class GoogleTerrainScene {
     return this.lookAt(lng,lat,range);
   }
   setWaypoints(points){
-    this.waypointElements?.forEach(el=>el.remove());this.waypointElements=[];if(!this.lib)return;
-    points.forEach((p,i)=>{if(!p)return;if(p.role==='end'&&points.some(q=>q.role==='start'&&RouteEngine.meters(q.coord,p.coord)<2))return;const el=new this.lib.Marker3DInteractiveElement({position:{lng:p.coord[0],lat:p.coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:(p.role==='via'?'Waypoint: ':p.role==='end'?'Destination: ':'Start: ')+p.name,collisionBehavior:'REQUIRED',collisionPriority:1000});
-      el.append(new this.markerLib.PinElement({background:p.role==='start'?'#1769ef':p.role==='via'?'#0b8ebd':'#163452',borderColor:'#fff',glyphColor:'#fff',glyphText:p.label||(i?'B':'A'),scale:.9}));if(this.iconsVisible!==false)this.element.append(el);this.waypointElements.push(el);
-    });
+    if(!this.lib)return;
+    const previous=this.waypointCache||new Map(),next=new Map(),start=points.find(p=>p.role==='start');
+    for(const p of points){
+      if(!p||p.role==='end'&&start&&RouteEngine.meters(start.coord,p.coord)<2)continue;
+      const key=JSON.stringify([MapModes.current,p.label,p.coord,p.name]);
+      let el=previous.get(key);
+      if(!el){
+        const options={position:{lng:p.coord[0],lat:p.coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:(p.role==='via'?'Stop '+p.label:p.role==='end'?'Finish':'Start')+' · '+p.name,collisionBehavior:'REQUIRED',collisionPriority:1000};
+        const vector=this.lib.MarkerInteractiveElement;
+        el=vector?new vector(options):new this.lib.Marker3DInteractiveElement({...options,drawsWhenOccluded:true,sizePreserved:true});
+        const template=document.createElement('template');template.innerHTML=MapModes.waypoint(p.label);
+        el.append(vector?template.content.firstElementChild:template);
+        el.dataset.waypoint=p.label;
+        el.addEventListener('gmp-click',e=>{e.stopPropagation();this.onWaypoint?.(p);});
+        if(this.iconsVisible!==false)this.element.append(el);
+      }
+      next.set(key,el);
+    }
+    for(const [key,el] of previous)if(!next.has(key))el.remove();
+    this.waypointCache=next;this.waypointElements=[...next.values()];
   }
   setCursor(coord){
     if(!coord){this.cursor?.remove();this.cursor=null;return;}
@@ -57,34 +81,121 @@ class GoogleTerrainScene {
   orbit(heading,tilt){this.element.heading+=heading;this.element.tilt=Math.max(0,Math.min(85,this.element.tilt+tilt));}
   panPixels(dx,dy){const c=this.element.center,r=this.element.range||15000,heading=(this.element.heading||0)*Math.PI/180;const mpp=2*r*Math.tan(35*Math.PI/360)/this.container.clientHeight;const east=(dx*Math.cos(heading)-dy*Math.sin(heading))*mpp,north=(-dy*Math.cos(heading)-dx*Math.sin(heading))*mpp;this.element.center={lat:c.lat+north/111320,lng:c.lng+east/(111320*Math.cos(c.lat*Math.PI/180)),altitude:c.altitude};}
   setIconsVisible(visible){
-    this.iconsVisible=Boolean(visible);this.renderRecreation();
+    this.iconsVisible=Boolean(visible);
+    if(!visible)for(const r of this.recreationRecords?.values()||[])r.marker?.remove();
+    this.renderRecreation();
     const markers=[this.weatherMarker,this.cursor,...(this.waypointElements||[])];
-    for(const elements of this.overlays?.values()||[])for(const el of elements)if(el.dataset?.appMarker)markers.push(el);
+    if(!visible||typeof IconClusters==='undefined')for(const elements of this.overlays?.values()||[])for(const el of elements)if(el.dataset?.appMarker)markers.push(el);
     for(const el of markers.filter(Boolean)){if(this.iconsVisible){if(!el.parentElement)this.element.append(el);}else el.remove();}
-    this.syncIconClusters();
+    if(!visible||!this.recreationData)this.syncIconClusters();
   }
   setRecreation(fc){this.recreationData=fc;if(this.element)this.renderRecreation();}
   scheduleIconClusters(){if(typeof IconClusters==='undefined')return;clearTimeout(this.clusterTimer);this.clusterTimer=setTimeout(()=>this.syncIconClusters(),0);}
   syncIconClusters(){
     if(typeof IconClusters==='undefined'||!this.element?.center)return;
-    this.iconClusters||=new Map();this.refreshMarkerBudget();const candidates=[];
-    for(const[id,r]of this.recreationRecords||[])if(r.active!==false&&r.marker)candidates.push({id:'rec/'+id,marker:r.marker,coord:[r.marker.position.lng,r.marker.position.lat],priority:r.geometry.type==='Point'?80:40,role:r.marker.dataset?.markerRole});
-    for(const[name,specs]of this.overlayMarkerSpecs||[])specs.forEach((spec,i)=>candidates.push({id:name+'/'+i+'/'+spec.title,coord:spec.coord,priority:spec.priority||0,role:spec.role,spec}));
-    if(this.iconsVisible===false){for(const r of this.iconClusters.values())r.marker.remove();this.iconClusters.clear();return;}
+    clearTimeout(this.clusterTimer);this.iconClusters||=new Map();this.refreshMarkerBudget();const candidates=[];
+    for(const[id,r]of this.recreationRecords||[])if(r.active&&r.badge){
+      const spec=r.badge;
+      candidates.push({id:'rec/'+id,spec,coord:spec.coord,priority:spec.priority,role:spec.role});
+    }
     const camera={center:this.element.center,range:this.element.range||15000,heading:this.element.heading||0,tilt:this.element.tilt||0,fov:this.element.fov||35,width:this.container.clientWidth,height:this.container.clientHeight};
-    const visible=candidates.filter(item=>{const p=IconClusters.project(item.coord,camera),inside=p&&p[0]>=-64&&p[0]<=camera.width+64&&p[1]>=-64&&p[1]<=camera.height+64;if(!inside)(item.marker||item.spec?.marker)?.remove();return inside;});
-    const groups=IconClusters.group(visible,camera,camera.range>50000?76:camera.range>15000?60:42),wanted=new Set();
+    this.collectTrailBadges(candidates,camera);
+    if(this.iconsVisible===false){for(const r of this.iconClusters.values())r.marker.remove();this.iconClusters.clear();return;}
+    const project=IconClusters.projector(camera);
+    const inside=p=>p&&p[0]>=-64&&p[0]<=camera.width+64&&p[1]>=-64&&p[1]<=camera.height+64;
+    const visible=candidates.filter(item=>{
+      item.pixel=project(item.coord);
+      if(inside(item.pixel))return true;
+      item.spec.marker?.remove();return false;
+    });
+    for(const[name,specs]of this.overlayMarkerSpecs||[])specs.forEach((spec,i)=>{
+      const pixel=project(spec.coord);
+      if(!inside(pixel)){spec.marker?.remove();return;}
+      visible.push({id:name+'/'+i+'/'+spec.title,coord:spec.coord,priority:spec.priority||0,role:spec.role,spec,pixel});
+    });
+    const groups=IconClusters.group(visible,camera,IconClusters.spacing(camera)),wanted=new Set();
     for(const group of groups){if(group.members.length===1){const m=group.members[0],el=m.marker||(m.spec.marker||=m.spec.create());if(!el.parentElement)this.element.append(el);continue;}
-      for(const m of group.members)(m.marker||m.spec?.marker)?.remove();wanted.add(group.key);let record=this.iconClusters.get(group.key);
+      for(const m of group.members)(m.marker||m.spec?.marker)?.remove();const summary=IconClusters.summary(group.members,MapMarkerRoles);
+      const key=group.key+'|'+summary.label;
+      wanted.add(key);let record=this.iconClusters.get(key);
       if(!record){
-        const count=group.members.length,options={position:{lng:group.coord[0],lat:group.coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:count+' mapped places · Zoom in',collisionBehavior:'REQUIRED',collisionPriority:100};
+        const count=group.members.length,options={position:{lng:group.coord[0],lat:group.coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:summary.label+' · Zoom in',collisionBehavior:'REQUIRED',collisionPriority:100};
         const vector=Boolean(this.lib.MarkerInteractiveElement&&this.htmlMarkerCount<1000),marker=vector?new this.lib.MarkerInteractiveElement(options):new this.lib.Marker3DInteractiveElement({...options,drawsWhenOccluded:true,sizePreserved:true});
-        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" style="display:block"><rect x="1" y="1" width="28" height="28" rx="10" fill="#111820" stroke="#f5f8fc" stroke-width="2"/><rect x="4" y="4" width="22" height="22" rx="7" fill="none" stroke="#579cff" stroke-width="1.5"/><text x="15" y="19.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="'+(count>99?10:12)+'" font-weight="700" style="stroke:none!important;fill:#fff!important">'+count+'</text></svg>';
+        const svg=IconClusters.symbol(summary.role,count,NativeMapSymbols);
+        marker.dataset.dominantRole=summary.role;
         const template=document.createElement('template');template.innerHTML=svg;marker.append(vector?template.content.firstElementChild:template);marker.dataset.iconCluster=String(count);marker.dataset.markerRoles=[...new Set(group.members.map(m=>m.role).filter(Boolean))].join(',');
-        if(vector)this.htmlMarkerCount++;record={marker,group};marker.addEventListener('gmp-click',e=>{e.stopPropagation();e.preventDefault?.();const g=record.group;this.lookAt(g.coord[0],g.coord[1],Math.max(60,(this.element.range||15000)*.38));});this.iconClusters.set(group.key,record);this.element.append(marker);
-      }else{record.group=group;record.marker.position={lng:group.coord[0],lat:group.coord[1]};}
+        if(vector)this.htmlMarkerCount++;record={marker,group};marker.addEventListener('gmp-click',e=>{e.stopPropagation();e.preventDefault?.();const g=record.group;this.lookAt(g.coord[0],g.coord[1],Math.max(60,(this.element.range||15000)*.38));});this.iconClusters.set(key,record);this.element.append(marker);
+      }else{
+        const prior=record.group.coord;record.group=group;
+        if(prior[0]!==group.coord[0]||prior[1]!==group.coord[1])record.marker.position={lng:group.coord[0],lat:group.coord[1]};
+      }
     }
     for(const[key,r]of this.iconClusters)if(!wanted.has(key)){r.marker.remove();this.iconClusters.delete(key);}
+    this.alignBadgePixels();
+  }
+  // SDK transforms are fractional. Offset the composited layer by at most half a
+  // device pixel after placement, without changing the geographic anchor.
+  alignBadgePixels(){
+    if(typeof window==='undefined'||this.alignFrame)return;
+    this.alignFrame=requestAnimationFrame(()=>{
+      this.alignFrame=0;
+      const scale=window.devicePixelRatio||1,updates=[],visibility=[];
+      const panels=(this.badgePanels||[]).filter(el=>!el.hidden&&getComputedStyle(el).visibility!=='hidden')
+        .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+      const markers=this.element.querySelectorAll('gmp-marker-interactive[data-marker-role],gmp-marker-interactive[data-icon-cluster]');
+      for(const marker of markers){
+        const rect=marker.getBoundingClientRect(),{x,y,width}=rect;
+        if(!width||marker.inert||x < -64||y < -64)continue;
+        const blocked=IconClusters.obscured(rect,panels,innerWidth,innerHeight);
+        if(blocked!==marker.hasAttribute('data-obscured'))visibility.push([marker,blocked]);
+        const [dx,dy]=this.badgeOffsets?.get(marker)||[0,0];
+        const offsetX=Math.round(x*scale)/scale-x,offsetY=Math.round(y*scale)/scale-y;
+        if(Math.abs(offsetX)+Math.abs(offsetY)>.001)updates.push([marker,dx+offsetX,dy+offsetY]);
+      }
+      for(const [marker,blocked] of visibility)marker.toggleAttribute('data-obscured',blocked);
+      this.badgeOffsets||=new WeakMap();
+      for(const [marker,x,y] of updates){
+        marker.style.translate=x+'px '+y+'px';
+        this.badgeOffsets.set(marker,[x,y]);
+      }
+    });
+  }
+  // Keep agency badges separate from polylines. Only ungrouped badges allocate SDK markers.
+  collectTrailBadges(candidates,camera){
+    this.trailBadges||=new Map();
+    const next=new Map(),project=IconClusters.projector(camera);
+    const collect=(role,records,inspect)=>{
+      for(const [key,r] of records){
+        if(!r.anchor||!r.el.parentElement)continue;
+        const p=r.feature.properties,name=p.route_number||p.name||'';
+        const id=role+'/'+(!name||/^Unnamed|^Mapped /.test(name)?key:name);
+        if(next.has(id))continue;
+        const pixel=project(r.anchor);
+        if(!pixel||pixel[0]<0||pixel[1]<0||pixel[0]>camera.width||pixel[1]>camera.height)continue;
+        const old=this.trailBadges.get(id);
+        if(old?.record===r&&old.coord===r.anchor){next.set(id,old);continue;}
+        const spec={record:r,coord:r.anchor,role,create:()=>{
+          const [lng,lat]=r.anchor;
+          const el=this.categoryMarker({position:{lng,lat},altitudeMode:'CLAMP_TO_GROUND',
+            title:(p.name||name)+' · '+MapMarkerRoles[role].label,
+            collisionBehavior:'OPTIONAL_AND_HIDES_LOWER_PRIORITY',collisionPriority:25},role);
+          el.addEventListener('gmp-click',e=>{
+            e.stopPropagation();
+            if(!this.consumeCoordinate(e,r.anchor,true))inspect(r.feature,r.anchor);
+          });
+          return el;
+        }};
+        next.set(id,spec);
+      }
+    };
+    if(this.iconsVisible!==false){
+      const publicLayers=this.publicLayerManager;
+      for(const [source,state] of publicLayers?.states||[])if(source!=='contours')collect(source,state.records,f=>publicLayers.inspect(f));
+      if(this.localMapLayers)collect('cpw',this.localMapLayers.records,this.localMapLayers.sourceClick);
+    }
+    for(const [id,spec] of this.trailBadges)if(next.get(id)!==spec)spec.marker?.remove();
+    this.trailBadges=next;
+    for(const [id,spec] of next)candidates.push({id:'agency/'+id,coord:spec.coord,priority:25,role:spec.role,spec});
   }
   refreshMarkerBudget(){this.htmlMarkerCount=this.element?.querySelectorAll?.('gmp-marker-interactive').length||0;}
   categoryMarker(options,role){
@@ -96,33 +207,100 @@ class GoogleTerrainScene {
     if(vector)this.htmlMarkerCount=(this.htmlMarkerCount||0)+1;
     return marker;
   }
+  // Keep anchors attached to one source vertex while the user nudges the map.
+  // Only find a replacement when the prior anchor leaves the visible path.
+  lineAnchor(record,inside){
+    const prior=record.badge?.coord;
+    if(prior&&inside(prior))return prior;
+    const g=record.geometry,paths=g.type==='LineString'?[g.coordinates]:g.coordinates;
+    let longest=0,anchor=null;
+    for(const points of paths){
+      let start=0;
+      for(let i=0;i<=points.length;i++){
+        if(i<points.length&&inside(points[i]))continue;
+        if(i-start>longest){longest=i-start;anchor=points[start+Math.floor(longest/2)];}
+        start=i+1;
+      }
+    }
+    return anchor;
+  }
   async renderRecreation(){
     const serial=this.recreationSerial=(this.recreationSerial||0)+1;
     if(!this.lib||!this.recreationData)return;
     this.refreshMarkerBudget();
-    if(!this.recreationRecords)this.recreationRecords=new Map();const wanted=new Set(),names=new Set(),bounds=this.viewportBounds();let markerCount=0;
+    if(!this.recreationRecords)this.recreationRecords=new Map();const wanted=new Set(),names=new Set(),bounds=this.viewportBounds();
     const inside=c=>c[0]>=bounds.w&&c[0]<=bounds.e&&c[1]>=bounds.s&&c[1]<=bounds.n;
     this.geometryBounds||=new WeakMap();
+    const range=this.element.range||0;
+    const width=range<3000?5.5:range<8500?4:range<22000?3:2.5;
+    const footprint=range>150000?range*2*Math.tan((this.element.fov||35)*Math.PI/360)/Math.max(200,this.container.clientHeight):0;
+    const lonScale=111320*Math.cos((this.element.center?.lat||0)*Math.PI/180);
     for(const f of this.recreationData.features){
       while(typeof LayerRenderBudget!=='undefined'&&LayerRenderBudget.shouldYield()){await LayerRenderBudget.pause();if(serial!==this.recreationSerial)return;}
       const p=f.properties,g=f.geometry,id=p.id;
       let box=this.geometryBounds.get(g);if(!box){const coords=g.type==='Point'?[g.coordinates]:g.type==='LineString'?g.coordinates:g.type==='MultiLineString'?g.coordinates.flat():[];box={w:Infinity,e:-Infinity,s:Infinity,n:-Infinity};for(const[lng,lat]of coords){box.w=Math.min(box.w,lng);box.e=Math.max(box.e,lng);box.s=Math.min(box.s,lat);box.n=Math.max(box.n,lat);}this.geometryBounds.set(g,box);}
       if(box.e<bounds.w||box.w>bounds.e||box.n<bounds.s||box.s>bounds.n)continue;wanted.add(id);
       let record=this.recreationRecords.get(id);if(record&&record.geometry!==g){record.lines.forEach(el=>el.remove());record.marker?.remove();this.recreationRecords.delete(id);record=null;}
-      if(!record){record={geometry:g,lines:[],feature:f};this.recreationRecords.set(id,record);for(const path of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){const el=new this.lib.Polyline3DInteractiveElement({path:path.map(([lng,lat])=>({lng,lat})),altitudeMode:'CLAMP_TO_GROUND',strokeWidth:p.category==='lift'?3:4,outerWidth:.25,drawsOccludedSegments:false});el.addEventListener('gmp-click',e=>{e.stopPropagation();this.onRecreationFeature?.(record.feature,e.position&&[e.position.lng,e.position.lat]);});this.element.append(el);record.lines.push(el);}}
-      record.feature=f;record.active=true;record.used=performance.now();for(const el of record.lines)if(!el.parentElement)this.element.append(el);
-      let color=p.category==='trail'?'#3387fa':p.category==='lift'?'#c94865':p.category==='tour'?'#9347b3':({novice:'#3c9b53',easy:'#3c9b53',intermediate:'#1676d2',advanced:'#242a35',expert:'#8c3f95',extreme:'#542866'})[p.difficulty]||'#5a6a80';
-      const dim=(this.selectedFeature&&p.id!==this.selectedFeature.properties.id)||this.hasActiveRoute;if(dim)color=color.slice(0,7)+'38';
-      if(record.color!==color){for(const el of record.lines){el.strokeColor=color;el.outerColor=dim?'#ffffff12':'#ffffff';}record.color=color;}
+      if(!record){record={geometry:g,lines:[],feature:f};this.recreationRecords.set(id,record);}
+      // Keep a badge candidate for subpixel sections. Allocate exact lines on zoom.
+      const draw=!footprint||Math.hypot((box.e-box.w)*lonScale,(box.n-box.s)*111320)>=footprint*2;
+      record.feature=f;record.active=true;record.used=performance.now();
+      if(g.type!=='Point'){
+        // Set a complete style before mounting. New lines never flash the SDK default.
+        const color=trailColor(p),dim=this.hasActiveRoute;
+        const strokeColor=dim?color+'48':color;
+        const strokeWidth=p.category==='lift'?Math.max(2,width-1.5):width;
+        const outerColor=dim?'#11142638':p.category==='piste'?'#ffffff':'#0e1726';
+        const styleChanged=record.color!==strokeColor||record.width!==strokeWidth||record.edge!==outerColor;
+        if(draw&&!record.lines.length){
+          for(const path of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){
+            const el=new this.lib.Polyline3DInteractiveElement({
+              path:path.map(([lng,lat])=>({lng,lat})),altitudeMode:'CLAMP_TO_GROUND',drawsOccludedSegments:false,
+              strokeWidth,strokeColor,outerColor,outerWidth:.32,zIndex:p.category==='lift'?6:p.category==='piste'?8:7
+            });
+            el.addEventListener('gmp-click',e=>{
+              e.stopPropagation();
+              const point=e.position&&[e.position.lng,e.position.lat];
+              if(!point||!this.onHistoryCoordinate?.(point))this.onRecreationFeature?.(record.feature,point);
+            });
+            record.lines.push(el);
+          }
+        }else if(styleChanged){
+          for(const el of record.lines)Object.assign(el,{strokeColor,strokeWidth,outerColor});
+        }
+        record.color=strokeColor;record.width=strokeWidth;record.edge=outerColor;
+        for(const el of record.lines){
+          if(!draw)el.remove();
+          else if(!el.parentElement)this.element.append(el);
+        }
+      }
       let coord=g.type==='Point'?g.coordinates:null;
-      if(!coord&&['trail','tour','piste','lift'].includes(p.category)&&!names.has(p.category+'/'+p.name)&&!/^Unnamed|^Mapped /.test(p.name)){const candidates=(g.type==='LineString'?g.coordinates:g.coordinates.flat()).filter(inside);if(candidates.length){coord=candidates[Math.floor(candidates.length/2)];names.add(p.category+'/'+p.name);markerCount++;}}
-      if(coord&&inside(coord)&&this.iconsVisible!==false){const role=markerRole(p),key=coord.join(',')+'/'+role,upgrade=record.marker?.dataset?.markerRenderer==='texture'&&this.lib.MarkerInteractiveElement&&this.htmlMarkerCount<1000;if(record.markerKey!==key||!record.marker||upgrade){record.marker?.remove();const el=this.categoryMarker({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:p.name+' · '+MapMarkerRoles[role].label,collisionBehavior:g.type==='Point'?'REQUIRED':'OPTIONAL_AND_HIDES_LOWER_PRIORITY',collisionPriority:g.type==='Point'?80:40},role);el.addEventListener('gmp-click',e=>{e.stopPropagation();this.onRecreationFeature?.(record.feature,coord);});this.element.append(el);record.marker=el;record.markerKey=key;}}
-      else if(record.marker){record.marker.remove();record.marker=null;record.markerKey=null;}
+      if(this.iconsVisible!==false&&!coord&&['trail','road','tour','piste','lift'].includes(p.category)){
+        const anonymous=!p.name||/^Unnamed|^Mapped /.test(p.name);
+        const badgeId=markerRole(p)+'/'+(anonymous?id:p.name);
+        if(!names.has(badgeId)&&(!anonymous||range<1200)){
+          coord=this.lineAnchor(record,inside);
+          if(coord)names.add(badgeId);
+        }
+      }
+      if(coord&&inside(coord)&&this.iconsVisible!==false){
+        const role=markerRole(p),key=coord.join(',')+'/'+role;
+        if(record.markerKey!==key){
+          record.marker?.remove();record.marker=null;record.markerKey=key;
+          const priority=g.type==='Point'?80:40;
+          const badge=record.badge={coord,role,priority,create:()=>{
+            const el=this.categoryMarker({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',title:p.name+' · '+MapMarkerRoles[role].label,collisionBehavior:g.type==='Point'?'REQUIRED':'OPTIONAL_AND_HIDES_LOWER_PRIORITY',collisionPriority:priority},role);
+            el.addEventListener('gmp-click',e=>{e.stopPropagation();if(!this.onHistoryCoordinate?.(coord))this.onRecreationFeature?.(record.feature,coord);});
+            record.marker=el;return el;
+          }};
+          if(typeof IconClusters==='undefined')this.element.append(badge.marker=badge.create());
+        }
+      }else if(record.badge){record.marker?.remove();record.marker=null;record.markerKey=null;record.badge=null;}
     }
     for(const[id,record]of this.recreationRecords)if(!wanted.has(id)){while(typeof LayerRenderBudget!=='undefined'&&LayerRenderBudget.shouldYield()){await LayerRenderBudget.pause();if(serial!==this.recreationSerial)return;}record.lines.forEach(el=>el.remove());record.marker?.remove();record.active=false;}
     const recordLimit=this.container.clientWidth<700?2000:4000;if(this.recreationRecords.size>recordLimit)for(const[id,r]of [...this.recreationRecords].filter(([,r])=>!r.active).sort((a,b)=>a[1].used-b[1].used)){this.recreationRecords.delete(id);if(this.recreationRecords.size<=recordLimit)break;}
     this.syncIconClusters();
-    this.recreationElements=[...this.recreationRecords.values()].flatMap(r=>[...r.lines,...(r.marker?[r.marker]:[])]);
+
   }
   async resolvePlace(query){
     try{
@@ -143,7 +321,15 @@ class GoogleTerrainScene {
     if(words.length&&!words.every(w=>p.displayName.toLowerCase().includes(w)))return null;
     return {name:p.displayName,url:p.googleMapsURI,rating:p.rating,count:p.userRatingCount,photos:(p.photos||[]).slice(0,2).map(photo=>({url:photo.getURI({maxWidth:480,maxHeight:300}),authors:photo.authorAttributions||[]})),reviews:(p.reviews||[]).slice(0,1).map(r=>({text:(typeof r.text==='string'?r.text:r.text?.text||'').split(/\s+/).slice(0,20).join(' '),rating:r.rating,author:r.authorAttribution?.displayName||'Google reviewer',authorUrl:r.authorAttribution?.uri,date:r.relativePublishTimeDescription||''}))};
   }
-  scheduleCameraChange(){clearTimeout(this.cameraTimer);this.cameraTimer=setTimeout(()=>{const zoomBucket=Math.floor(this.viewZoom);this.lastZoomBucket=zoomBucket;this.renderRecreation();this.onCameraChange?.();},220);}
+  scheduleCameraChange(){
+    clearTimeout(this.cameraTimer);
+    this.cameraTimer=setTimeout(()=>{
+      const m=this.element,c=m?.center;if(!c)return;
+      const key=[c.lng,c.lat,m.range,m.heading,m.tilt,m.fov,this.container.clientWidth,this.container.clientHeight].join('/');
+      if(this.cameraKey===key)return;
+      this.cameraKey=key;this.renderRecreation();this.onCameraChange?.();
+    },180);
+  }
   viewportBounds(){
     // Ground-plane corner rays cover the asymmetric far edge of a tilted camera.
     // A symmetric box around the center dropped visible markers near the horizon.
@@ -157,8 +343,46 @@ class GoogleTerrainScene {
     const lngs=points.map(p=>p[0]),lats=points.map(p=>p[1]),padLng=(Math.max(...lngs)-Math.min(...lngs))*.08,padLat=(Math.max(...lats)-Math.min(...lats))*.08;
     return new MapBounds([[Math.min(...lngs)-padLng,Math.min(...lats)-padLat],[Math.max(...lngs)+padLng,Math.max(...lats)+padLat]]);
   }
-  consumeCoordinate(event,point){const p=event.position&&[event.position.lng,event.position.lat]||point;if(!p)return false;if(this.onHistoryCoordinate?.(p))return true;const picked=this.onMapClick?.(p);this.onLocation?.(p,'Map location',false);return picked;}
-  clearOverlay(name){sceneLayerProgress('cancel','draw-'+name);this.overlayJobs?.delete(name);this.overlays?.get(name)?.forEach(el=>el.remove());this.overlays?.delete(name);this.ownershipRecords?.delete(name);this.overlayMarkerSpecs?.delete(name);this.scheduleIconClusters();}
+  // A near miss over bare terrain can still select a narrow visible line.
+  // Work only on tap, never on pointer movement. Bound the radius in ground metres.
+  pickNearbyLine([lng,lat]){
+    const range=this.element.range;
+    if(!range||range>30000)return false;
+    const sx=111320*Math.cos(lat*Math.PI/180),sy=111320;
+    const pixels=this.container.clientWidth<=700?15:8;
+    const radius=Math.min(24,pixels*2*range*Math.tan((this.element.fov||35)*Math.PI/360)/Math.max(200,this.container.clientHeight));
+    const dx=radius/sx,dy=radius/sy;
+    let best=radius*radius,hit;
+    const scan=(points,feature,open)=>{
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i];
+        const x=(a[0]-lng)*sx,y=(a[1]-lat)*sy,u=(b[0]-a[0])*sx,v=(b[1]-a[1])*sy;
+        const t=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)));
+        const d=(x+t*u)**2+(y+t*v)**2;
+        if(d<best){best=d;hit={feature,open,coord:[lng+(x+t*u)/sx,lat+(y+t*v)/sy]};}
+      }
+    };
+    for(const r of this.recreationRecords?.values()||[]){
+      if(!r.active||!r.lines.length)continue;
+      const b=this.geometryBounds.get(r.geometry);
+      if(b.e<lng-dx||b.w>lng+dx||b.n<lat-dy||b.s>lat+dy)continue;
+      const paths=r.geometry.type==='LineString'?[r.geometry.coordinates]:r.geometry.coordinates;
+      r.lines.forEach((el,i)=>{if(el.parentElement)scan(paths[i],r.feature,this.onRecreationFeature);});
+    }
+    const agency=(records,open)=>{
+      for(const r of records.values()){
+        if(!r.el.parentElement||!r.points)continue;
+        const [w,s,e,n]=r.bounds;
+        if(e>=lng-dx&&w<=lng+dx&&n>=lat-dy&&s<=lat+dy)scan(r.points,r.feature,open);
+      }
+    };
+    for(const [source,state] of this.publicLayerManager?.states||[])if(source!=='contours')agency(state.records,(f,c)=>this.publicLayerManager.inspect(f,c));
+    if(this.localMapLayers)agency(this.localMapLayers.records,this.localMapLayers.sourceClick);
+    if(!hit?.open)return false;
+    hit.open(hit.feature,hit.coord);return true;
+  }
+  consumeCoordinate(event,point,deferWeather=false){const p=event.position&&[event.position.lng,event.position.lat]||point;if(!p)return false;if(this.onHistoryCoordinate?.(p))return true;const picked=this.onMapClick?.(p);if(!deferWeather)this.onLocation?.(p,'Map location',false);return picked;}
+  clearOverlay(name){sceneLayerProgress('cancel','draw-'+name);this.overlayJobs?.delete(name);this.overlays?.get(name)?.forEach(el=>el.remove());this.overlays?.delete(name);this.ownershipRecords?.delete(name);if(this.overlayMarkerSpecs?.delete(name))this.scheduleIconClusters();}
   async setOwnershipOverlay(name,items,{fill=false,opacity=1,onClick}={}){
     if(!this.lib)return;this.overlays||=new Map();this.overlayJobs||=new Map();this.ownershipRecords||=new Map();
     const job={},old=this.ownershipRecords.get(name)||new Map(),next=new Map(),elements=[],stats={created:0,reused:0,limited:false,maxBatchMs:0};this.overlayJobs.set(name,job);
@@ -191,7 +415,7 @@ class GoogleTerrainScene {
       while(typeof LayerRenderBudget!=='undefined'&&LayerRenderBudget.shouldYield()){await LayerRenderBudget.pause();if(this.overlayJobs.get(name)!==job)return false;}
       if(index++&&((yieldEvery&&index%Math.min(yieldEvery,24)===0)||performance.now()-batchStart>2.5||(typeof LayerRenderBudget!=='undefined'&&LayerRenderBudget.shouldYield()))){if(progressLabel)sceneLayerProgress('set',{id:'draw-'+name,label:progressLabel,phase:'drawing',done:index,total:items.length});await (typeof LayerRenderBudget!=='undefined'?LayerRenderBudget.pause():new Promise(requestAnimationFrame));if(this.overlayJobs.get(name)!==job)return false;batchStart=performance.now();}
       if(item.point&&typeof IconClusters!=='undefined'){
-        const spec={coord:item.point,title:item.title||'',priority:item.priority||0,role:item.role,create:()=>{const [lng,lat]=item.point,options={position:{lng,lat},altitudeMode:'CLAMP_TO_GROUND',title:item.title||'',collisionBehavior:'REQUIRED',collisionPriority:item.priority||0};
+        const spec={coord:item.point,title:item.title||'',priority:item.priority||0,role:item.role||(name==='snotel'?'snow':undefined),create:()=>{const [lng,lat]=item.point,options={position:{lng,lat},altitudeMode:'CLAMP_TO_GROUND',title:item.title||'',collisionBehavior:'REQUIRED',collisionPriority:item.priority||0};
           const el=item.role?this.categoryMarker(options,item.role):new this.lib.Marker3DInteractiveElement({...options,drawsWhenOccluded:true,sizePreserved:true});
           if(!item.role)el.append(new this.markerLib.PinElement({background:item.color,borderColor:'#fff',glyphColor:'#fff',glyphText:item.glyph||'',scale:item.scale||.65}));
           el.dataset.appMarker='true';if(onClick)el.addEventListener('gmp-click',e=>{e.stopPropagation();if(!this.consumeCoordinate(e,item.point))onClick(item);});elements.push(el);return el;
@@ -209,10 +433,25 @@ class GoogleTerrainScene {
   }
   setOverlayOpacity(name,opacity){for(const el of this.overlays?.get(name)||[])if(el.fillColor)el.fillColor=el.fillColor.slice(0,7)+Math.round(opacity*255).toString(16).padStart(2,'0');}
   setSelectedFeature(feature){
-    this.selectedFeature=feature;this.selectionElements?.forEach(el=>el.remove());this.selectionElements=[];this.renderRecreation();if(!feature||!this.lib)return;
-    const g=feature.geometry;for(const coords of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){const el=new this.lib.Polyline3DElement({path:coords.map(([lng,lat])=>({lng,lat,altitude:1})),altitudeMode:'RELATIVE_TO_MESH',strokeColor:'#00b7ff',strokeWidth:8,outerColor:'#ffffff',outerWidth:.3,drawsOccludedSegments:true,zIndex:20});this.element.append(el);this.selectionElements.push(el);}
+    if(this.selectedFeature===feature)return;
+    if(feature){this.weatherMarker?.remove();this.weatherMarker=null;}
+    this.alignBadgePixels();
+    this.selectedFeature=feature;this.selectionElements?.forEach(el=>el.remove());this.selectionElements=[];if(!feature||!this.lib)return;
+    const g=feature.geometry;for(const coords of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){const el=new this.lib.Polyline3DElement({path:coords.map(([lng,lat])=>({lng,lat,altitude:1})),altitudeMode:'RELATIVE_TO_MESH',strokeColor:trailColor(feature.properties),strokeWidth:8,outerColor:'#ffffff',outerWidth:.36,drawsOccludedSegments:false,zIndex:20});this.element.append(el);this.selectionElements.push(el);}
   }
   setWeatherPoint(coord){if(!this.lib)return;this.weatherMarker?.remove();this.weatherMarker=new this.lib.Marker3DElement({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',collisionBehavior:'REQUIRED',title:'Selected map location'});this.weatherMarker.append(new this.markerLib.PinElement({background:'#ffffff',borderColor:'#95bdec',glyphSrc:new URL('/icons/lucide/map-pin.svg',location.href),scale:1}));if(this.iconsVisible!==false)this.element.append(this.weatherMarker);}
+  routeGroups(features){
+    const groups=[],base=typeof MapModes==='undefined'?'#1769ef':MapModes.active.color;
+    const colors={1:'#50B848',2:'#bda900',3:'#F7941E',4:'#ED1C24',5:'#231F20'};
+    for(const f of features){
+      const color=this.forecastVisible===false?base:colors[f.properties?.danger_level]||base;
+      const leg=f.properties?.leg_index,coords=f.geometry.coordinates,last=groups.at(-1);
+      if(last&&last.leg===leg&&last.color===color&&last.coords.at(-1)[0]===coords[0][0]&&last.coords.at(-1)[1]===coords[0][1]){
+        for(let i=1;i<coords.length;i++)last.coords.push(coords[i]);
+      }else groups.push({color,leg,coords:[...coords]});
+    }
+    return groups;
+  }
   appendRouteLeg(fc,{animate=true,durationMs=550}={}){
     if(!this.lib)return Promise.resolve(false);
     const features=fc?.features||[];
@@ -221,7 +460,7 @@ class GoogleTerrainScene {
     this.routeSerial??=0;const serial=this.routeSerial;
     this.routeData={type:'FeatureCollection',features:[...(this.routeData?.features||[]),...features]};this.routeElements||=[];
     if(!this.hasActiveRoute){this.hasActiveRoute=true;this.renderRecreation();}
-    const groups=features.map(f=>({coords:f.geometry.coordinates,color:this.forecastVisible===false?'#1769ef':({1:'#50B848',2:'#bda900',3:'#F7941E',4:'#ED1C24',5:'#231F20'})[f.properties?.danger_level]||'#1769ef'}));
+    const groups=this.routeGroups(features);
     for(const group of groups){group.element=new this.lib.Polyline3DElement({path:group.coords.slice(0,2).map(([lng,lat])=>({lng,lat,altitude:2})),strokeColor:group.color,strokeWidth:7,outerColor:'#ffffff',outerWidth:.3,drawsOccludedSegments:true,altitudeMode:'RELATIVE_TO_MESH'});this.routeElements.push(group.element);}
     animate=animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
     const duration=animate?Math.max(80,Math.min(2000,Number.isFinite(durationMs)?durationMs:550)):0,count=groups.reduce((n,g)=>n+g.coords.length,0),start=performance.now();
@@ -229,7 +468,7 @@ class GoogleTerrainScene {
       const draw=now=>{
         if(this.routeSerial!==serial){resolve(false);return;}
         let available=duration?Math.ceil(count*Math.min(1,(now-start)/duration)):count;
-        for(const group of groups){const size=Math.min(group.coords.length,Math.max(0,available));if(size>=2){group.element.path=group.coords.slice(0,size).map(([lng,lat])=>({lng,lat,altitude:2}));if(!group.mounted){this.element.append(group.element);group.mounted=true;}}available-=group.coords.length;}
+        for(const group of groups){const size=Math.min(group.coords.length,Math.max(0,available));if(size>=2&&group.size!==size){group.size=size;group.element.path=group.coords.slice(0,size).map(([lng,lat])=>({lng,lat,altitude:2}));if(!group.mounted){this.element.append(group.element);group.mounted=true;}}available-=group.coords.length;}
         if(duration&&now-start<duration)requestAnimationFrame(draw);else resolve(true);
       };
       if(duration)requestAnimationFrame(draw);else draw(start);
@@ -239,24 +478,46 @@ class GoogleTerrainScene {
     animate=animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
     const active=Boolean(fc.features.length);if(active!==this.hasActiveRoute){this.hasActiveRoute=active;this.renderRecreation();}this.routeData=fc;const serial=this.routeSerial=(this.routeSerial||0)+1;
     this.routeElements?.forEach(el=>el.remove());this.routeElements=[];if(!this.lib)return;
-    const groups=[];for(const f of fc.features){const color=this.forecastVisible===false?'#1769ef':({1:'#50B848',2:'#bda900',3:'#F7941E',4:'#ED1C24',5:'#231F20'})[f.properties.danger_level]||'#1769ef',coords=f.geometry.coordinates,last=groups[groups.length-1];if(last&&last.color===color&&last.coords[last.coords.length-1][0]===coords[0][0]&&last.coords[last.coords.length-1][1]===coords[0][1])last.coords.push(...coords.slice(1));else groups.push({color,coords:[...coords]});}
+    const groups=this.routeGroups(fc.features);
     for(const group of groups){group.element=new this.lib.Polyline3DElement({path:group.coords.slice(0,animate?2:undefined).map(([lng,lat])=>({lng,lat,altitude:2})),strokeColor:group.color,strokeWidth:7,outerColor:'#ffffff',outerWidth:.3,drawsOccludedSegments:true,altitudeMode:'RELATIVE_TO_MESH'});this.element.append(group.element);this.routeElements.push(group.element);}
     if(!animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     const count=groups.reduce((n,g)=>n+g.coords.length,0),start=performance.now();const draw=now=>{if(this.routeSerial!==serial)return;let available=Math.ceil(count*Math.min(1,(now-start)/1200));for(const g of groups){const size=Math.max(2,Math.min(g.coords.length,available));g.element.path=g.coords.slice(0,size).map(([lng,lat])=>({lng,lat,altitude:2}));available-=g.coords.length;}if(now-start<1200)requestAnimationFrame(draw);};requestAnimationFrame(draw);
   }
   zoom(factor){this.element.range=Math.min(40000000,Math.max(30,this.element.range*factor));}
   resetNorth(){this.element.heading=0;}
-  setForecastVisibility(visible){this.forecastVisible=visible;for(const {el}of this.polygons){if(visible){if(!el.parentElement)this.element.append(el);}else el.remove();}if(this.routeData)this.setRoute(this.routeData);}
+  setForecastVisibility(visible){if(this.forecastVisible===visible)return;this.forecastVisible=visible;for(const {el}of this.polygons){if(visible){if(!el.parentElement)this.element.append(el);}else el.remove();}if(this.routeData)this.setRoute(this.routeData);}
   setOpacity(value){this.opacity=value;this.polygons.forEach(({el,color})=>el.fillColor=color+Math.round(value*255).toString(16).padStart(2,'0'));}
   setForecast(fc){
     if(!this.lib)return;
-    this.polygons.forEach(({el})=>el.remove());this.polygons=[];
+    // Both forecasts publish independently. Reuse the other state's untouched polygons.
+    const previous=new Map(this.polygons.map(record=>[record.rings,record])),next=[];
     const colors={1:'#50B848',2:'#FFF200',3:'#F7941E',4:'#ED1C24',5:'#231F20'};
-    for(const f of fc.features){const color=colors[+f.properties.danger_level]||'#9aa5b1';const polygons=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
-      for(const rings of polygons){const el=new this.lib.Polygon3DInteractiveElement({altitudeMode:'CLAMP_TO_GROUND',fillColor:color+Math.round(this.opacity*255).toString(16).padStart(2,'0'),strokeColor:'#283b36cc',strokeWidth:2,geodesic:true});
-        el.path=rings[0].map(([lng,lat])=>({lat,lng}));if(rings.length>1)el.innerPaths=rings.slice(1).map(r=>r.map(([lng,lat])=>({lat,lng}))); el.addEventListener('gmp-click',e=>{e.stopPropagation();if(!this.consumeCoordinate(e))this.onFeature(f.properties);});if(this.forecastVisible!==false)this.element.append(el);this.polygons.push({el,color});
+    for(const f of fc.features){
+      const color=colors[+f.properties.danger_level]||'#9aa5b1';
+      const polygons=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+      for(const rings of polygons){
+        const fill=color+Math.round(this.opacity*255).toString(16).padStart(2,'0');
+        let record=previous.get(rings);
+        if(record){
+          previous.delete(rings);
+          if(record.color!==color)record.el.fillColor=fill;
+          record.properties=f.properties;record.color=color;
+        }else{
+          const el=new this.lib.Polygon3DInteractiveElement({altitudeMode:'CLAMP_TO_GROUND',fillColor:fill,strokeColor:'#283b36cc',strokeWidth:2,geodesic:true});
+          record={el,color,rings,properties:f.properties};
+          el.path=rings[0].map(([lng,lat])=>({lat,lng}));
+          if(rings.length>1)el.innerPaths=rings.slice(1).map(r=>r.map(([lng,lat])=>({lat,lng})));
+          el.addEventListener('gmp-click',e=>{
+            e.stopPropagation();
+            if(!this.consumeCoordinate(e))this.onFeature(record.properties);
+          });
+          if(this.forecastVisible!==false)this.element.append(el);
+        }
+        next.push(record);
       }
     }
+    for(const record of previous.values())record.el.remove();
+    this.polygons=next;
   }
   static load(key){
     if(window.google?.maps?.importLibrary)return Promise.resolve();
@@ -265,7 +526,7 @@ class GoogleTerrainScene {
       const timer=setTimeout(()=>done(new Error('Google Maps timed out. Check your connection and retry.')),20000);
       const done=error=>{if(settled)return;settled=true;clearTimeout(timer);if(error){this.loading=null;script.remove();reject(error);}else resolve();};
       window.__bcGoogleReady=()=>{delete window.__bcGoogleReady;done();};
-      const params=new URLSearchParams({key,v:'beta',libraries:'maps3d',loading:'async',callback:'__bcGoogleReady'});
+      const params=new URLSearchParams({key,v:'beta',libraries:'maps3d,marker',loading:'async',callback:'__bcGoogleReady'});
       script.src='https://maps.googleapis.com/maps/api/js?'+params;script.onerror=()=>done(new Error('Google Maps could not be downloaded. Check your connection.'));document.head.append(script);
     });return this.loading;
   }

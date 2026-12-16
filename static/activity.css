@@ -1,0 +1,124 @@
+/* Activity identity follows the map across the planner and legend. */
+body{--mode-color:#75bcff;--mode-tint:color-mix(in srgb,var(--mode-color) 15%,#10131c);--mode-edge:color-mix(in srgb,var(--mode-color) 38%,#141924)}
+#workspace #modeSwitch{display:none}
+#workspaceContent:has(:is(#layersView,#planView):not([hidden]))>.region-switcher{display:none!important}
+#workspace #workspaceContent:has(:is(#layersView,#planView):not([hidden]))>#modeSwitch{
+ display:flex!important;flex:none;position:relative;align-items:center;gap:11px;border-radius:13px!important;
+ width:100%!important;height:66px!important;margin:0 0 9px;padding:0 12px!important;text-align:left;
+ border:1px solid var(--mode-edge)!important;overflow:hidden;color:#fff!important;cursor:pointer}
+#modeSwitch,#modeGrid button,.route-preview{background:linear-gradient(107deg,#101520 4%,transparent 95%),repeating-radial-gradient(ellipse 88px 60px at 78% -24%,transparent 0 6px,color-mix(in srgb,var(--mode-color) 20%,transparent) 6.5px 7.25px,transparent 8px 10px),var(--mode-tint)!important}
+#modeSwitch span{display:grid;gap:2px}
+#workspace #modeSwitch small{font:750 10px/1.2 Inter,system-ui!important;letter-spacing:1.9px;color:var(--mode-color)}
+#workspace #modeSwitch strong{font:750 20px/1.2 Inter,system-ui!important;letter-spacing:-.6px}
+#modeSwitch .ui-icon{margin-left:auto;color:var(--mode-color);width:20px;flex:none}
+#modeSwitch:hover,#modeGrid button:hover,#layer-focus button:hover{filter:brightness(1.23)}
+#modeSwitch:empty{visibility:hidden}
+body #modePicker{color:#f4f7ff;background:#10141c!important;box-sizing:border-box;border:1px solid #ffffff30;border-radius:20px;padding:20px;width:min(530px,94vw);max-height:89dvh;overflow-y:auto;box-shadow:0 18px 80px #03081680}
+#modePicker::backdrop{background:#03081282;backdrop-filter:blur(4px)}
+#modePicker header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#modePicker h2{font-size:23px;font-weight:700;margin:0;letter-spacing:-.6px}
+#modeClose{border-radius:50%;background:#232935;border:0;color:#eef3ff;font-size:24px;width:36px;height:36px;cursor:pointer}
+#modeGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#modeGrid button{--mode-tint:color-mix(in srgb,var(--mode-color) 16%,#10131c);position:relative;display:grid;justify-items:start;gap:5px;min-width:0;padding:14px;border:1px solid #ffffff22;border-radius:14px;cursor:pointer;color:white;text-align:left}
+#modeGrid button[aria-pressed=true]{border-color:var(--mode-color);box-shadow:inset 0 0 0 1px var(--mode-color)}
+#modeGrid button[aria-pressed=true]:after{content:'✓';position:absolute;right:12px;top:13px;background:var(--mode-color);border-radius:50%;height:22px;width:22px;text-align:center;color:#10131b;line-height:22px;font-weight:900}
+#modeGrid strong{font:700 17px/1.25 Inter,system-ui!important;letter-spacing:-.4px}
+#modeGrid small{color:#c8d3e1;font-size:13px}
+#modePicker p,#layer-focus p{margin:14px 0 0;color:#b0bccc;font-size:13px;line-height:1.45}
+#workspace #layerGroups button[aria-pressed=true]{color:var(--mode-color);background:var(--mode-tint)}
+#workspace #layer-focus h3{color:var(--mode-color);margin:13px 0 6px}
+#workspace #layer-focus button{display:flex;align-items:center;gap:11px;background:#191e27;border:0;border-bottom:1px solid #ffffff0c;width:100%;min-height:49px;margin:0;padding:7px 12px;color:#f3f7ff;text-align:left;cursor:pointer;font:500 14px/1.25 Inter,system-ui!important}
+#layer-focus h3+button{border-radius:12px 12px 0 0}
+#layer-focus button:has(+h3),#layer-focus button:last-of-type{border-radius:0 0 12px 12px}
+#layer-focus .ui-icon{width:25px;height:21px;color:#bdcde4}
+#layer-focus button[aria-checked=false]>:first-child{opacity:.6}
+#layer-focus i{display:flex;align-items:center;margin-left:auto;width:33px;height:20px;padding:3px;box-sizing:border-box;border-radius:11px;flex:none;background:#445164}
+#layer-focus i:after{content:'';display:block;width:14px;height:14px;border-radius:50%;background:#fff}
+#layer-focus [aria-checked=true] i{background:var(--mode-color)}
+#layer-focus [aria-checked=true] i:after{background:#101722;margin-left:auto}
+#workspace #planView>.plan-page{overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+#workspace #planView #aiProgress.error{overflow:auto!important;max-height:135px!important}
+#workspace #planView .waypoint-symbol{border:0!important;background:none!important;width:30px!important;height:36px!important;box-shadow:none!important}
+#workspace #planView .waypoint-symbol svg{width:30px;height:36px;flex:none}
+#workspace #planView :is(#interpretRoute,#buildRoute){background:var(--mode-color)!important;color:#081221!important;font-weight:700!important}
+#workspace #planView .plan-back,#workspace #planView .plan-itinerary h3{color:var(--mode-color)!important}
+#mapKeyWidget .mode-key{display:flex;align-items:center;gap:7px;padding:8px;background:var(--mode-tint);border-radius:10px;font-size:13px}
+#mapKeyWidget .mode-key svg{width:25px;height:30px}
+#mapKeyWidget .mode-key strong{color:var(--mode-color);margin-right:auto}
+@media(max-width:700px){
+ body[data-mobile-surface] #modePicker{padding:12px!important;max-height:calc(100dvh - 96px)!important}
+ #modeGrid{gap:6px}#modeGrid button{padding:9px}#modeGrid strong{font-size:14px!important}#modeGrid small{font-size:12px}
+ #modePicker h2{font-size:18px}#workspace #modeSwitch strong{font-size:17px!important}
+}
+@media(max-height:620px){#workspace #workspaceContent #modeSwitch:not(:empty){height:44px!important}#modeSwitch small{display:none}}
+#modePicker #modeTitle{color:white!important;font-weight:700!important}
+#modePicker #modeClose{font-size:21px!important}
+#workspace #layer-focus .ui-icon{flex:none}
+#workspace #layer-focus small{display:block;font-size:12px;font-weight:400;color:#a9b8cb;margin-top:3px}
+@media(min-width:701px){
+ body #modePicker{position:fixed;inset:var(--menu-top) auto auto var(--menu-left);margin:0;width:342px;padding:12px;border-radius:16px}
+ #modePicker::backdrop{background:#02061535;backdrop-filter:none}
+ #modePicker header{margin:0 5px 8px}#modePicker #modeTitle{font-size:18px}
+ #modeGrid{grid-template-columns:1fr;gap:3px}
+ #modeGrid button{display:flex;align-items:center;padding:5px 9px;gap:10px;background:#191f29!important;border-color:transparent;border-radius:9px}
+ #modeGrid button[aria-pressed=true]{background:var(--mode-tint)!important}
+ #modeGrid button svg{width:30px;height:34px}#modeGrid small{display:none}
+ #modeGrid button:hover{background:var(--mode-tint)!important}
+}
+body .bc-dialog{background:#111721;color:#f4f8ff;border:1px solid #ffffff25;padding:18px;border-radius:18px;width:min(395px,92vw);max-height:88dvh;box-sizing:border-box;overflow:auto;box-shadow:0 18px 80px #03081680}
+.bc-dialog::backdrop{background:#02061570}
+.bc-dialog :is(header,footer),.reference-card>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bc-dialog h2,.reference-card h2{font-size:20px;margin:5px 0;color:#fff}
+.bc-dialog :is(button,input,select),.reference-card button{font:500 14px/1.4 system-ui!important;box-sizing:border-box;color:#f0f5ff!important;background:#202a38!important;min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff1a;cursor:pointer}
+.bc-dialog :is(select,input,section button){width:100%;margin:5px 0;text-align:left}
+.bc-dialog section button{display:flex;gap:9px;align-items:center}
+.bc-dialog button:hover,.reference-card button:hover{border-color:var(--mode-color)}
+.bc-dialog button:disabled{opacity:.45}
+.bc-dialog p,.reference-card p,.bc-dialog label{font-size:13px;line-height:1.5;color:#bfcedf}
+.reference-card>div{justify-content:start;color:#e4ebfa}
+.reference-card a{display:block;color:#98caff;margin:12px 0}
+#workspace #allAreasList .area-cover{position:relative;overflow:hidden;border-radius:13px;margin:0 0 10px;background:var(--mode-tint)}
+#workspace #allAreasList .area-cover button{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;height:136px!important;width:100%;background:linear-gradient(transparent,#061021e6)!important;padding:13px;isolation:isolate;position:relative;overflow:hidden;color:white;border:0;cursor:pointer}
+.area-cover img{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover}
+.area-cover button:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#061021e6);z-index:-1}
+#workspace .area-cover strong{font-size:20px!important;font-weight:750!important;letter-spacing:-.5px}
+.area-cover figcaption{padding:4px 10px;font-size:11px}.area-cover a{color:#cee1ff}
+#workspace #planView #routeActivity{font-size:14px;padding:6px 8px;border-radius:9px;background:#212936;color:var(--mode-color);border:1px solid var(--mode-edge);max-width:114px}
+#workspace #planView .route-edits:not([hidden]){display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px;margin-top:8px}
+#workspace #planView .route-edits button,#workspace #planView .trip-elevation{font-size:13px!important;background:var(--mode-tint);color:var(--mode-color);border:0;border-radius:8px;padding:9px;cursor:pointer}
+#workspace #planView .route-edits button:disabled{opacity:.48}
+#workspace #planView .trip-elevation{margin-top:10px;width:100%}
+#workspace #planView .plan-describe{color:var(--mode-color)!important;border-color:var(--mode-edge)!important}
+#workspace #planView .route-preview{border:1px solid var(--mode-edge);width:100%;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:white;text-align:left;margin:6px 0}
+#planView .route-preview svg{color:var(--mode-color);width:48px;flex:none}
+#planView .route-preview small{display:block;color:#c0cadd;margin-top:5px}
+#workspace #planView .ai-privacy,#workspace #planView .prompt-examples{display:block!important;color:#c0cadd;font-size:13px;margin:12px 0}
+#workspace #planView .waypoint-symbol{position:relative;z-index:1}
+#workspace #planView .waypoint-list:before{left:14px}
+#workspace #savedView #sharedMaps,#sharedDialog form button,#sharedDialog #copyBoard{border:0;border-radius:9px;cursor:pointer;font:650 13px/1.4 system-ui!important;background:var(--mode-color)!important;color:#0d1724!important;padding:9px 11px}
+#sharedDialog form{border-block:1px solid #ffffff20;padding:12px 0;margin:14px 0}
+#sharedDialog #boardPins footer button:first-child{flex:1;overflow-wrap:anywhere}
+#sharedDialog #boardPins footer button:last-child{width:auto;color:#ffc4be!important}
+#sharedDialog h2{overflow-wrap:anywhere}
+#sharedDialog input[hidden]{display:none!important}
+#workspace #planView .prompt-examples button{background:var(--mode-tint)!important;color:var(--mode-color)!important;border-color:var(--mode-edge)!important}
+#peakResults .search-recall{display:flex;gap:6px;flex-wrap:wrap;padding:9px}
+#peakResults .search-recall button{background:#273444;color:#ecf3ff;font-size:12px;border:0;padding:7px 9px;border-radius:9px;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+body #appHeader:has(#peakResults[style*="block"]),body #appHeader:focus-within{z-index:99999!important}
+#workspace #planView .plan-page[data-plan-page=stops]>.plan-back:not([hidden]){position:static!important;display:block!important}
+#workspace #planView .plan-page[data-plan-page=stops] .route-method>span{visibility:visible!important}
+#workspace #planView .trip-elevation svg{display:block;margin:0 0 8px;width:100%;height:52px}
+#workspace #planView .choice-heading{color:var(--mode-color);font-size:13px;font-weight:600;margin:7px 0}
+#workspace #planView .route-preview:hover{border-color:var(--mode-color)}
+#workspace #planView .route-preview strong{font-weight:650!important}
+#workspace #sharedMaps[hidden]{display:none!important}
+@media(max-width:700px){
+ body[data-mobile-surface]{--bc-safe-top:env(safe-area-inset-top,0px);--bc-safe-bottom:env(safe-area-inset-bottom,0px);--bc-panel-top:calc(74px + var(--bc-safe-top));--bc-panel-limit:calc(100dvh - var(--bc-panel-top) - var(--bc-safe-bottom) - 12px)}
+ body[data-mobile-surface] :is(#appRail,#appHeader){top:calc(10px + var(--bc-safe-top))!important}
+ body[data-mobile-surface] #appRail{max-height:calc(100dvh - 20px - var(--bc-safe-top) - var(--bc-safe-bottom))!important;overflow-y:auto}
+ body[data-mobile-surface] :is(#workspace,#contextInspector,#mapKeyWidget,#modePicker,#sharedDialog,dialog.bc-dialog),body[data-mobile-surface=search] #appHeader #peakResults{top:var(--bc-panel-top)!important;max-height:var(--bc-panel-limit)!important}
+ body[data-mobile-surface=search] #appHeader #peakResults{overflow:auto!important}
+ body[data-mobile-surface=inspector] #contextInspector[data-view=detail]:has(.trail-card){top:auto!important;bottom:max(28px,var(--bc-safe-bottom))!important;max-height:min(52dvh,var(--bc-panel-limit))!important}
+ body[data-mobile-surface] #workspace:has(#planView:not([hidden])){max-height:var(--bc-panel-limit)!important}
+ body[data-mobile-surface] #mapTools{max-height:calc(100dvh - 100px - var(--bc-safe-bottom) - var(--bc-safe-top))!important}
+}

@@ -1,5 +1,3 @@
-window.bcPeaksData=BCRegions.collection('peaks',fc=>{queueMicrotask(()=>{if(typeof map!=='undefined')map.getSource('peaks')?.setData(fc);});});
-
 function startApp() {
 const COLORS = {1:'#50B848', 2:'#FFF200', 3:'#F7941E', 4:'#ED1C24', 5:'#231F20'};
 const NAMES  = {1:'Low', 2:'Moderate', 3:'Considerable', 4:'High', 5:'Extreme', '-1':'No rating'};
@@ -409,11 +407,11 @@ function buildWxIcon() {
 const emptyData=()=>({type:'FeatureCollection',features:[]});
 const map = new MapDataStore({center:BCRegions.current.center,zoom:BCRegions.current.zoom,
   sources:Object.fromEntries(['danger','peaks','publicLand','privateLand','blmShade','snotel','wx'].map(id=>[id,{type:'geojson',data:emptyData()}])),
-  layers:[{id:'danger-fill',paint:{'fill-opacity':.25}},{id:'danger-line'},{id:'danger-label'},
+  layers:[{id:'danger-fill',paint:{'fill-opacity':.15}},{id:'danger-line'},{id:'danger-label'},
     {id:'public-land-line',layout:{visibility:'none'}},{id:'private-land-line',layout:{visibility:'none'}},
     {id:'snotel-points',layout:{visibility:'none'}},{id:'wx-points',layout:{visibility:'none'}}]
 });
-map.once('style.load',()=>window.bcPeaksData.then(fc=>map.getSource('peaks').setData(fc)).catch(()=>{}));
+window.bcPeaksData=BCRegions.collection('peaks',fc=>map.getSource('peaks')?.setData(fc));
 
 const $ = id => document.getElementById(id);
 
@@ -633,7 +631,7 @@ function uniquePlaceResults(list){
 function searchPeaks(q) {
   q = q.trim().toLowerCase();
   if (!q) return (window.RecentPlaces?.list()||[]).map(({feature})=>({name:feature.properties.name,feature,subtitle:'Recent place',onSelect:()=>document.dispatchEvent(new CustomEvent('open-recent-place',{detail:feature}))}));
-  const extras = [...(window.bcSearchPlaces?window.bcSearchPlaces(q):[]),...(window.bcSearchAgencyPlaces?window.bcSearchAgencyPlaces(q):[])];
+  const extras = [...(window.bcSavedResults?.(q)||[]),...(window.bcSearchPlaces?window.bcSearchPlaces(q):[]),...(window.bcSearchAgencyPlaces?window.bcSearchAgencyPlaces(q):[])];
   const starts = [], contains = [];
   for (const p of allPeaks) {
     const n = p.name.toLowerCase();
@@ -645,7 +643,7 @@ function searchPeaks(q) {
 }
 function renderPeakResults(list,page=0) {
   const box = $('peakResults');
-  if (!list.length) {
+  if (!list.length && ($('peakSearchInput').value.trim()||!window.RecentPlaces?.queries().length)) {
     box.innerHTML = $('peakSearchInput').value.trim() ? '<div class="empty">'+(placeSearchPending?'Searching mapped places…':'No matching places found.')+'</div>' : '';
     box.style.display = $('peakSearchInput').value.trim() ? 'block' : 'none';
     return;
@@ -654,12 +652,22 @@ function renderPeakResults(list,page=0) {
   box.innerHTML=list.slice(peakPage*4,peakPage*4+4).map((p,offset)=>{const i=peakPage*4+offset;
     const kind=p.feature?.properties?.category,icon=kind==='zone'?'shield':kind==='parking'?'parking':kind==='trailhead'?'trailhead':kind==='trail'?'route':'mountain',tone=kind==='zone'?'zone':kind==='destination'?'area':'';
     const subtitle=p.subtitle||(p.ele_ft?p.ele_ft.toLocaleString()+' ft · Peak':'Peak');
-    return `<div class="search-result-row"><button type="button" class="item" data-i="${i}"><span class="result-symbol ${tone}">${uiIcon(icon)}</span><span class="result-copy"><span class="result-name">${esc(p.name)}</span><span class="el">${esc(subtitle)}</span></span></button><button class="result-actions-trigger" data-i="${i}" aria-label="Actions for ${esc(p.name)}" aria-haspopup="menu" aria-expanded="false">${uiIcon('more')}</button></div>`;
+    return `<div class="search-result-row"><button type="button" class="item" data-i="${i}"><span class="result-symbol ${tone}">${p.feature&&kind!=='zone'?categoryBadgeHTML(p.feature.properties,23):uiIcon(icon)}</span><span class="result-copy"><span class="result-name">${esc(p.name)}</span><span class="el">${esc(subtitle)}</span></span></button><button class="result-actions-trigger" data-i="${i}" aria-label="Actions for ${esc(p.name)}" aria-haspopup="menu" aria-expanded="false">${uiIcon('more')}</button></div>`;
   }).join('');
   box.style.display='block';
   if(list.length>4){const nav=document.createElement('nav');nav.className='click-pagination search-pagination';nav.setAttribute('aria-label','Search results pages');const back=document.createElement('button'),next=document.createElement('button'),info=document.createElement('span');back.textContent='Previous';next.textContent='Next';back.disabled=peakPage===0;next.disabled=(peakPage+1)*4>=list.length;info.textContent=(peakPage+1)+' / '+Math.ceil(list.length/4);nav.append(back,info,next);box.append(nav);back.onclick=e=>{e.stopPropagation();peakActive=Math.max(0,(peakPage-1)*4);renderPeakResults(list,peakPage-1);};next.onclick=e=>{e.stopPropagation();peakActive=(peakPage+1)*4;renderPeakResults(list,peakPage+1);};}
   box.querySelectorAll('.item').forEach(el=>el.onclick=()=>selectPeak(list[+el.dataset.i]));
+  if(!$('peakSearchInput').value.trim()&&window.RecentPlaces){
+    const recent=document.createElement('div');recent.className='search-recall';
+    for(const q of RecentPlaces.queries().slice(0,3)){
+      const b=document.createElement('button');b.textContent='↺ '+q;
+      b.onclick=()=>{const input=$('peakSearchInput');input.value=q;input.focus();input.dispatchEvent(new Event('input'));};recent.append(b);
+    }
+    const clear=document.createElement('button');clear.textContent='Clear history';clear.onclick=()=>{RecentPlaces.clear();peakResultsCache=[];renderPeakResults([]);};
+    recent.append(clear);box.prepend(recent);
+  }
   function act(action,p){
+    window.RecentPlaces?.remember($('peakSearchInput').value);
     const feature=p.feature||{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]},properties:{id:'peak-'+p.lon+'-'+p.lat,name:p.name,category:'peak',ele_ft:p.ele_ft,source:'OpenStreetMap contributors',source_url:'https://www.openstreetmap.org/'}};
     box.style.display='none';$('peakSearchInput').blur();document.dispatchEvent(new CustomEvent('search-action',{detail:{action,feature}}));
   }
@@ -671,6 +679,7 @@ function renderPeakResults(list,page=0) {
 
 }
 function selectPeak(p) {
+  window.RecentPlaces?.remember($('peakSearchInput').value);
   if (p.onSelect) { p.onSelect(); $('peakSearchInput').value=p.name; $('peakResults').style.display='none';$('peakSearchInput').blur(); return; }
   map.flyTo({ center: [p.lon, p.lat], zoom: 13.5, essential: true });
   document.dispatchEvent(new CustomEvent('peak-selected', { detail:p }));
@@ -689,7 +698,7 @@ $('peakSearchInput').oninput = e => {
   reportSearchTimer=setTimeout(async()=>{try{
     const saved=(await Promise.all([window.bcSearchReports?.(query,controller.signal).catch(()=>[])||[],window.bcSearchCpw?.(query,controller.signal).catch(()=>[])||[]])).flat();
     if(controller.signal.aborted||$('peakSearchInput').value.trim()!==query||document.activeElement!==$('peakSearchInput'))return;
-    peakResultsCache=uniquePlaceResults([...saved,...searchPeaks(query)]);renderPeakResults(peakResultsCache);
+    peakResultsCache=uniquePlaceResults([...searchPeaks(query),...saved]);renderPeakResults(peakResultsCache);
   }catch(error){if(error.name!=='AbortError')console.warn('Saved place search unavailable');}},100);
 };
 $('peakSearchInput').onkeydown = e => {

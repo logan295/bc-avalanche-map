@@ -1,105 +1,203 @@
 {
   "hiking": {
     "label": "Hiking",
-    "color": "#b1d8ff",
+    "color": "#30f5b5",
     "src": "/icons/categories/hiking.svg",
     "map_src": "/icons/categories/native24/hiking.svg",
     "map_size": 24
   },
   "bike": {
     "label": "Mountain biking",
-    "color": "#ffc091",
+    "color": "#ff922f",
     "src": "/icons/categories/bike.svg",
     "map_src": "/icons/categories/native24/bike.svg",
     "map_size": 24
   },
   "ski": {
     "label": "Resort skiing",
-    "color": "#a8dbf4",
+    "color": "#58dfff",
     "src": "/icons/categories/ski.svg",
     "map_src": "/icons/categories/native24/ski.svg",
     "map_size": 24
   },
   "backcountry": {
     "label": "Ski touring",
-    "color": "#d3b8f4",
+    "color": "#c58aff",
     "src": "/icons/categories/backcountry.svg",
     "map_src": "/icons/categories/native24/backcountry.svg",
     "map_size": 24
   },
+  "lift": {
+    "label": "Ski lift",
+    "color": "#ff5da9",
+    "src": "/icons/categories/lift.svg",
+    "map_src": "/icons/categories/native24/lift.svg",
+    "map_size": 24
+  },
+  "trails": {
+    "label": "USFS trail",
+    "color": "#ffe04a",
+    "src": "/icons/categories/trails.svg",
+    "map_src": "/icons/categories/native24/trails.svg",
+    "map_size": 24
+  },
+  "tracks": {
+    "label": "Roads and tracks",
+    "color": "#b0becf",
+    "src": "/icons/categories/tracks.svg",
+    "map_src": "/icons/categories/native24/tracks.svg",
+    "map_size": 24
+  },
+  "roads": {
+    "label": "Forest road",
+    "color": "#fff1d5",
+    "src": "/icons/categories/roads.svg",
+    "map_src": "/icons/categories/native24/roads.svg",
+    "map_size": 24
+  },
+  "mvum": {
+    "label": "Motor vehicle designation",
+    "color": "#ff6256",
+    "src": "/icons/categories/mvum.svg",
+    "map_src": "/icons/categories/native24/mvum.svg",
+    "map_size": 24
+  },
+  "blm": {
+    "label": "BLM route",
+    "color": "#739eff",
+    "src": "/icons/categories/blm.svg",
+    "map_src": "/icons/categories/native24/blm.svg",
+    "map_size": 24
+  },
+  "cpw": {
+    "label": "COTREX / CPW trail",
+    "color": "#bdff55",
+    "src": "/icons/categories/cpw.svg",
+    "map_src": "/icons/categories/native24/cpw.svg",
+    "map_size": 24
+  },
+  "nuclear": {
+    "label": "Nuclear test archive",
+    "color": "#ffd082",
+    "src": "/icons/categories/nuclear.svg",
+    "map_src": "/icons/categories/native24/nuclear.svg",
+    "map_size": 24
+  },
+  "flightHistory": {
+    "label": "Flight test history",
+    "color": "#84daff",
+    "src": "/icons/categories/flightHistory.svg",
+    "map_src": "/icons/categories/native24/flightHistory.svg",
+    "map_size": 24
+  },
+  "investigation": {
+    "label": "Public investigation",
+    "color": "#eea9ff",
+    "src": "/icons/categories/investigation.svg",
+    "map_src": "/icons/categories/native24/investigation.svg",
+    "map_size": 24
+  },
+  "shared": {
+    "label": "Shared destination",
+    "color": "#59f4df",
+    "src": "/icons/categories/shared.svg",
+    "map_src": "/icons/categories/native24/shared.svg",
+    "map_size": 24
+  },
+  "dispersed": {
+    "label": "Dispersed camping area",
+    "color": "#ffdf62",
+    "src": "/icons/categories/dispersed.svg",
+    "map_src": "/icons/categories/native24/dispersed.svg",
+    "map_size": 24
+  },
+  "waterfall": {
+    "label": "Waterfall",
+    "color": "#5bd2ff",
+    "src": "/icons/categories/waterfall.svg",
+    "map_src": "/icons/categories/native24/waterfall.svg",
+    "map_size": 24
+  },
+  "swimming": {
+    "label": "Swimming hole",
+    "color": "#68ffe4",
+    "src": "/icons/categories/swimming.svg",
+    "map_src": "/icons/categories/native24/swimming.svg",
+    "map_size": 24
+  },
+  "hotSpring": {
+    "label": "Hot spring",
+    "color": "#ff927c",
+    "src": "/icons/categories/hotSpring.svg",
+    "map_src": "/icons/categories/native24/hotSpring.svg",
+    "map_size": 24
+  },
   "backpacking": {
     "label": "Camping",
-    "color": "#ebc999",
+    "color": "#ffca75",
     "src": "/icons/categories/backpacking.svg",
     "map_src": "/icons/categories/native24/backpacking.svg",
     "map_size": 24
   },
   "parking": {
     "label": "Parking",
-    "color": "#b4ccff",
+    "color": "#84bdff",
     "src": "/icons/categories/parking.svg",
     "map_src": "/icons/categories/native24/parking.svg",
     "map_size": 24
   },
   "trailhead": {
     "label": "Trailhead",
-    "color": "#97e3cd",
+    "color": "#67f3ed",
     "src": "/icons/categories/trailhead.svg",
     "map_src": "/icons/categories/native24/trailhead.svg",
     "map_size": 24
   },
   "peak": {
     "label": "Peak",
-    "color": "#b7cbef",
+    "color": "#f1f0ff",
     "src": "/icons/categories/peak.svg",
     "map_src": "/icons/categories/native24/peak.svg",
     "map_size": 24
   },
   "place": {
-    "label": "Saved place",
-    "color": "#99dfbf",
+    "label": "Place",
+    "color": "#ffdc64",
     "src": "/icons/categories/place.svg",
     "map_src": "/icons/categories/native24/place.svg",
     "map_size": 24
   },
-  "lift": {
-    "label": "Ski lift",
-    "color": "#efb7cb",
-    "src": "/icons/categories/lift.svg",
-    "map_src": "/icons/categories/native24/lift.svg",
-    "map_size": 24
-  },
   "climb": {
     "label": "Climbing",
-    "color": "#f1d987",
+    "color": "#ff997d",
     "src": "/icons/categories/climb.svg",
     "map_src": "/icons/categories/native24/climb.svg",
     "map_size": 24
   },
   "weather": {
-    "label": "Weather",
-    "color": "#d4e7f3",
+    "label": "Weather station",
+    "color": "#ffd854",
     "src": "/icons/categories/weather.svg",
     "map_src": "/icons/categories/native24/weather.svg",
     "map_size": 24
   },
   "snow": {
     "label": "Snow depth",
-    "color": "#b7e9ef",
+    "color": "#9eeeff",
     "src": "/icons/categories/snow.svg",
     "map_src": "/icons/categories/native24/snow.svg",
     "map_size": 24
   },
   "ownership": {
     "label": "Land ownership",
-    "color": "#a8d4b2",
+    "color": "#a4de8e",
     "src": "/icons/categories/ownership.svg",
     "map_src": "/icons/categories/native24/ownership.svg",
     "map_size": 24
   },
   "surf": {
     "label": "Surf spot",
-    "color": "#b5ded8",
+    "color": "#3ae6ff",
     "src": "/icons/categories/surf.svg",
     "map_src": "/icons/categories/native24/surf.svg",
     "map_size": 24

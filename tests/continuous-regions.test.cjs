@@ -1,12 +1,24 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const flush=()=>new Promise(setImmediate);
-function fixture(){
+function fixture(phone=false){
  const requests=[];let navigations=0;
- const context={console,Map,Set,Promise,URLSearchParams,Date,queueMicrotask,location:{search:'',assign:()=>navigations++},localStorage:{getItem:()=>null},fetch:url=>new Promise((resolve,reject)=>requests.push({url,resolve:data=>resolve({ok:true,json:async()=>data}),reject}))};
+ const context={matchMedia:()=>({matches:phone}),setTimeout,clearTimeout,console,Map,Set,Promise,URLSearchParams,Date,queueMicrotask,location:{search:'',assign:()=>navigations++},localStorage:{getItem:()=>null},fetch:url=>new Promise((resolve,reject)=>requests.push({url,resolve:data=>resolve({ok:true,json:async()=>data}),reject}))};
  vm.createContext(context);vm.runInContext(fs.readFileSync('static/regions.js','utf8')+';this.regions=BCRegions;',context);return {regions:context.regions,requests,get navigations(){return navigations;}};
 }
 const point=(id,coord)=>({type:'Feature',properties:{id,name:id},geometry:{type:'Point',coordinates:coord}});
 (async()=>{
+ const mobile=fixture(true),seen=[];
+ mobile.regions.select('oregon');
+ const mobileData=mobile.regions.collection('starter',fc=>seen.push(fc.features.length));
+ assert.deepEqual(mobile.requests.map(x=>x.url),['/data/oregon/recreation.geojson']);
+ mobile.requests[0].resolve({features:[point('oregon',[-122,44])]});await flush();
+ assert.deepEqual(seen,[1]);assert.equal(mobile.requests.length,2);
+ mobile.requests[1].resolve({features:[point('colorado',[-106,39])]});await mobileData;
+ assert.deepEqual(seen,[1,2],'Mobile prioritizes local trails while retaining both states');
+ const failed=fixture(true),partial=failed.regions.collection('starter');
+ failed.requests[0].reject(Error('offline'));await flush();
+ failed.requests[1].resolve({features:[point('oregon',[-122,44])]});
+ assert.equal((await partial).features.length,1,'A failed primary request releases the other state');
  const f=fixture(),r=f.regions;
  assert(r.contains(-106,39)&&r.contains(-122,44));r.use(-122,44);assert.equal(r.current.id,'oregon');r.use(-106,39);assert.equal(r.current.id,'colorado');r.select('oregon');assert.equal(f.navigations,0,'Changing geographic context never reloads the page');
  assert.equal(r.forCoordinate([-106,39]).id,'colorado','A feature has its own region before the camera arrives');

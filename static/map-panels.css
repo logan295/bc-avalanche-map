@@ -1,0 +1,108 @@
+/* Fixed controls above one native scrolling region. */
+#workspaceContent:has(#layersView:not([hidden])){display:flex!important;flex-direction:column;overflow:hidden!important}
+#workspace #workspaceContent #layersView:not([hidden]),#workspace #layersView #controls{display:flex!important;flex-direction:column;flex:1;min-height:0;overflow:hidden!important;margin:0!important;padding:0!important}
+#layersView .page-title,#layerPanelTop{flex:none}
+#layersView #layerList,#mapKeyWidget #mapKeyContent,#contextInspector[data-view=detail]:has(.trail-card) #inspectorBody{
+  flex:1 1 auto;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff38 transparent;touch-action:pan-y}
+#layerList{padding:0 4px 12px 0}
+#layersView #layerGroups,#layersView #trailPresets:not([hidden]),#mapKeyWidget .key-view-tabs{display:flex;gap:3px;background:#090c11;padding:4px;border-radius:12px;margin:0 0 8px}
+#layerList [hidden],#trailPresets[hidden],#layersView #controls>.layer-row[hidden],#mapKeyWidget [hidden]{display:none!important}
+#layersView #layerGroups button,#layersView #trailPresets button,#mapKeyWidget .key-view-tabs button{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;background:none;border:1px solid transparent;color:#bec9d9;border-radius:9px;min-height:38px;padding:0 3px;font-size:14px!important;cursor:pointer}
+#layersView #layerGroups button[aria-pressed=true],#mapKeyWidget .key-view-tabs button[aria-pressed=true]{background:#2c333e;color:white;border-color:#ffffff14}
+#layersView #trailPresets:not([hidden]){padding:0;background:transparent;gap:5px}
+#layersView #trailPresets button{border-color:#ffffff20;background:#1d232b;font-size:13px!important;min-height:42px}
+#layersView #trailPresets button:first-child{flex:.52}
+#layersView #trailPresets button:nth-child(2){flex:1.22}
+#layersView #trailPresets button[aria-pressed=true]{background:#19345c;color:#fff;border-color:#64aaff}
+#layersView #trailPresets button img{width:20px;height:20px}
+#workspace #layerList h3,#mapKeyWidget h3{font-size:12px!important;color:#94a6bf;margin:13px 0 5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700!important}
+#workspace #layerList .layer-row,#workspace #layerList .control-toggle{display:flex;align-items:center;gap:10px;margin:0!important;min-height:46px;padding:5px 1px!important;border-bottom:1px solid #ffffff0d!important;border-radius:0;cursor:pointer}
+#workspace #layerList .layer-row label,#workspace #layerList .control-toggle{color:#e4ebf7!important;font-size:15px!important;cursor:pointer;flex:1}
+#workspace #layerList .layer-row small{color:#91a3b7;font-size:12px!important;display:block}
+#workspace #layerList .control-toggle input{order:2;margin-left:auto}
+#workspace #layerList .layer-row:has(input:not(:checked)) img,#workspace #layerList .control-toggle:has(input:not(:checked)) img{opacity:.55}
+#workspace #layerList .layer-glyph{width:26px;height:26px}
+#workspace #layerList .layer-body{padding:0!important;display:block!important}
+#layerList .source-line:empty,#layerList p:empty{display:none}
+#workspace #layerList .layer-row:hover,#workspace #layerList .control-toggle:hover{background:#ffffff08}
+#workspace #layerList .layer-master{margin:6px 0}
+#workspace #layerList .layer-body>input[type=range]{display:block;width:100%;margin:8px 0 16px}
+#workspace #layerList .layer-body>label:not(.control-toggle){display:block;margin-top:10px}
+#workspace #layerList .layer-body>.linear-select{margin:6px 0}
+#mapKeyWidget{width:312px;max-height:calc(100dvh - 122px)!important;height:min(535px,calc(100dvh - 130px))!important;overflow:hidden!important}
+#mapKeyWidget .key-view-tabs{margin:8px 12px 0!important;flex:none}
+#mapKeyWidget .key-view-tabs button{font-size:13px!important}
+#mapKeyWidget .key-widget-header{flex:none}
+#mapKeyWidget .key-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#mapKeyWidget .key-tile{display:flex;align-items:center;gap:7px;min-height:49px;padding:6px;background:#ffffff08;border:1px solid #ffffff0d;border-radius:10px;font-size:13px!important;line-height:1.15;color:#e4ebf7}
+#mapKeyWidget .key-tile img{width:28px;height:28px}
+#mapKeyWidget .key-tile .key-art{display:grid;place-items:center;flex:0 0 36px;background:linear-gradient(var(--key-line),var(--key-line)) center/100% 4px no-repeat}
+#mapKeyWidget .key-row{min-height:40px;gap:10px}
+@media(max-width:370px){#layersView #trailPresets button img{display:none}#mapKeyWidget .key-grid{grid-template-columns:1fr}}
+#workspace #layersView .page-title{margin:0 0 8px!important;min-height:36px!important;padding:0!important}
+#workspace #layersView .page-title h2{margin:0!important}
+#workspace #layerList .layer-row label,#workspace #layerList .layer-master label{display:block!important;min-height:0!important;padding:0!important;margin:0!important;line-height:1.3!important}
+#workspace #layerList .layer-row label small,#workspace #layerList .layer-master label span{display:block!important;line-height:1.3!important}
+#workspace #layerList .layer-row,#workspace #layerList .control-toggle{min-height:48px!important;height:auto!important;box-sizing:border-box!important}
+#workspace #layerList .layer-row{display:flex!important}
+#workspace #layerList .layer-row input{margin-left:auto!important}
+#workspace #layerList .layer-row img{display:block}
+#contextInspector[data-view=detail]:has(.trail-card){height:auto!important;max-height:min(670px,calc(100dvh - 128px))!important;overflow:hidden!important}
+#contextInspector:has(.trail-card) #detailBody,#contextInspector:has(.trail-card) #detail{max-height:none!important;height:auto!important;overflow:visible!important}
+#contextInspector .trail-card{color:#eff3fc;overflow-wrap:anywhere}
+#contextInspector .trail-card header{display:flex;gap:8px;align-items:center;font-size:14px!important;line-height:1.15;color:#c0cbda}
+.trail-art{flex:none;display:grid;place-items:center;width:44px;background:linear-gradient(var(--trail-color),var(--trail-color)) center/100% 5px no-repeat}
+.trail-art img{width:28px;height:28px}
+#contextInspector .trail-card .trail-fit{margin-left:auto;flex:none;min-height:40px;color:#98caff;background:none;border:0;padding:4px 0 4px 8px;cursor:pointer;font-size:14px!important}
+#contextInspector .trail-card h2{font-size:21px!important;font-weight:650!important;line-height:1.18!important;margin:4px 0 13px!important;text-wrap:balance}
+#contextInspector .trail-card dl.trail-stats{display:flex;margin:0 0 13px;gap:10px}
+#contextInspector .trail-stats div{flex:1;min-width:0}
+#contextInspector .trail-card dt{font-size:12px!important;color:#acb9c9!important;font-weight:500!important}
+#contextInspector .trail-card dd{margin:3px 0 0;font-size:15px!important;font-weight:600!important;line-height:1.2;color:#edf3fc!important}
+#contextInspector .trail-card .feature-action{margin:0 0 8px!important;min-height:44px}
+#contextInspector .trail-card .feature-actions-secondary{display:flex!important;margin:0 0 9px!important}
+#contextInspector .trail-card .feature-actions-secondary button{flex:1;min-height:42px!important}
+#contextInspector .trail-card #featureWeather{display:none!important}
+#contextInspector .trail-more{border-top:1px solid #ffffff1a;padding:0}
+#contextInspector .trail-more summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#c6d4e5;font-size:14px!important;cursor:pointer}
+#contextInspector .trail-more summary::after{content:'+';font-size:19px;color:#99b5d9}
+#contextInspector .trail-more[open]>summary::after{content:'−'}
+#contextInspector .trail-more p,#contextInspector .trail-more .directions-title{color:#b1c2d9!important;font-size:14px!important}
+#contextInspector .trail-more a{color:#98caff!important}
+#contextInspector .trail-tags{margin:0 0 10px}
+#contextInspector .trail-tags div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:4px 0}
+#contextInspector .trail-tags dd{text-align:right}
+#contextInspector .trail-more .detail-links{display:flex;gap:6px}
+#contextInspector .trail-more .detail-links a{display:grid;place-items:center;flex:1;min-height:44px;border-radius:10px;background:#ffffff0c}
+#contextInspector .trail-more .detail-links img{width:26px;height:26px}
+@media(max-width:700px){
+ body[data-mobile-surface=inspector] #contextInspector[data-view=detail]:has(.trail-card){top:auto!important;bottom:max(28px,env(safe-area-inset-bottom))!important;max-height:min(52dvh,calc(100dvh - 108px))!important}
+ #contextInspector:has(.trail-card) #detail{padding:7px 14px!important}
+}
+#layerList .browse-water,#layerList .back-to-places{background:none;border:0;color:#94c9ff;min-height:43px;padding:2px 6px;cursor:pointer;font-size:14px!important}
+#layerList .browse-water{min-width:44px}
+#layerList .water-site,.water-type{display:flex;align-items:center;gap:10px;font-size:14px!important}
+#layerList .water-site{width:100%;background:none;border:0;border-bottom:1px solid #ffffff10;min-height:54px;padding:6px;color:#eee;text-align:left;cursor:pointer}
+#layerList .water-site:hover{background:#ffffff0b}
+#layerList .water-site small{display:block;color:#b4c5db;font-size:12px!important}
+#layerList .water-site img,.water-type img{flex:none}
+#workspace #layerList .layer-row:has(.browse-water){gap:5px}
+#workspace #layerList .layer-row:has(.browse-water) label{font-size:14px!important}
+@media(max-height:570px){
+ #workspace #workspaceContent:has(#layersView:not([hidden]))>.region-switcher{display:none!important}
+ #workspace #layersView .page-title{margin:0!important}
+ #layersView #layerGroups,#layersView #trailPresets:not([hidden]){margin-bottom:4px}
+}
+#contextInspector .water-card .water-type{padding:6px 0}
+#contextInspector .water-card>p{color:#bec8d6!important;font-size:14px!important;line-height:1.45!important}
+#contextInspector .water-card .trail-more[open] .detail-links{margin-bottom:10px}
+#workspace #layerList .control-toggle:has(input:disabled){opacity:.6}
+#workspace #layerList .layer-row:has(input:focus-visible){outline:2px solid #7bb4fd;outline-offset:-2px}
+#workspace #layerList .layer-row:has(input:not(:checked)) input{background-color:#454d59!important}
+#workspace #layersView .page-title h2{white-space:nowrap}
+#workspace #layerList .layer-row:has(.browse-water){flex-wrap:nowrap}
+@media(max-width:350px){
+ #layerList .browse-water{min-width:34px;padding:0}
+ #workspace #layerList .layer-row:has(.browse-water) label{font-size:13px!important}
+}

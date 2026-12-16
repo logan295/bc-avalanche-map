@@ -26,7 +26,10 @@ if(typeof document!=='undefined')(()=>{
   $('workspaceToggle').addEventListener('click',()=>{if(state.active==='workspace')select('none');});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.active==='search')select('none');});
   document.addEventListener('pointerdown',event=>{if(state.active==='search'&&!$('appHeader').contains(event.target)&&!event.target.closest('.linear-menu'))select('none');},true);
-  window.addEventListener('resize',()=>{if(mobile())select(MapUI?.state.active?'inspector':$('workspace').classList.contains('sheet-collapsed')?'none':'workspace');else document.body.removeAttribute('data-mobile-surface');});
+  window.addEventListener('resize',()=>{if(mobile())select(MapUI?.state.active?'inspector':$('workspace').classList.contains('sheet-collapsed')?'none':'workspace');else{
+   document.body.removeAttribute('data-mobile-surface');
+   if($('workspace').classList.contains('sheet-collapsed'))document.dispatchEvent(new CustomEvent('workspace-collapse',{detail:false}));
+  }});
   select(MapUI?.state.active?'inspector':$('workspace').classList.contains('sheet-collapsed')?'none':'workspace');
  }
  window.MobileSurface={select,state};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

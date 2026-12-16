@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://maps.googleapis.com">
+<link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
+<link rel="preload" href="/api/config" as="fetch" crossorigin>
+<script>
+  // Let a phone start its local trail file alongside the interface and 3D SDK.
+  if (matchMedia('(max-width:700px)').matches) {
+    let region = new URLSearchParams(location.search).get('region');
+    try {
+      if (!region) {
+        const saved = JSON.parse(localStorage.getItem('bc-google-camera'));
+        region = saved?.center?.lng < -116 ? 'oregon' : saved?.center?.lng > -110 ? 'colorado' : localStorage.getItem('bc-region');
+      }
+    } catch {}
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'fetch';
+    preload.crossOrigin = 'anonymous';
+    preload.href = region === 'oregon' ? '/data/oregon/recreation.geojson' : '/data/breckenridge.geojson';
+    document.head.append(preload);
+  }
+</script>
 <title>BC Mapping · Colorado &amp; Oregon</title>
 <meta name="description" content="Explore Colorado and Oregon avalanche forecasts, terrain, snow and weather.">
 <meta name="theme-color" content="#1368F0">
@@ -10,9 +31,11 @@
 <link rel="apple-touch-icon" href="/icons/bc-mapping-apple-touch.png">
 <link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/experience.css"><link rel="stylesheet" href="/polish.css"><link rel="stylesheet" href="/alpine.css"><link rel="stylesheet" href="/map-interactions.css">
 <script defer src="/regions.js"></script><script defer src="/recent-places.js"></script><script defer src="/layer-progress.js"></script><script defer src="/map-data.js"></script><script defer src="/terrain-contours.js"></script><script defer src="/map-symbols.js"></script><script defer src="/map-markers.js"></script><script defer src="/icon-clusters.js"></script><script defer src="/layer-view-cache.js"></script><script defer src="/layer-render-budget.js"></script><script defer src="/google-3d.js"></script><script defer src="/public-layer-plan.js"></script><script defer src="/public-terrain.js"></script><script defer src="/ownership.js"></script><script defer src="/local-map-layers.js"></script><script defer src="/google-layers.js"></script>
-<script defer src="/route-engine.js"></script><script defer src="/map-commands.js"></script><script defer src="/route-jobs.js"></script><script defer src="/plan-workspace.js"></script><script defer src="/saved-library.js"></script><script defer src="/surf.js"></script><script defer src="/place-reports.js"></script><script defer src="/recreation-ui.js"></script><script defer src="/controls.js"></script><script defer src="/layer-controls.js"></script><script defer src="/weather.js"></script><script defer src="/map-inspection.js"></script><script defer src="/map-ui.js"></script><script defer src="/map-navigation.js"></script><script defer src="/widgets.js"></script><script defer src="/map-legend.js"></script><script defer src="/workspace.js"></script><script defer src="/app.js"></script>
+<script defer src="/route-engine.js"></script><script defer src="/map-commands.js"></script><script defer src="/route-jobs.js"></script><script defer src="/plan-workspace.js"></script><script defer src="/saved-library.js"></script><script defer src="/surf.js"></script><script defer src="/place-reports.js"></script><script defer src="/shared-maps.js"></script><script defer src="/reference-layers.js"></script><script defer src="/recreation-ui.js"></script><script defer src="/controls.js"></script><script defer src="/map-modes.js"></script><script defer src="/layer-panel.js"></script><script defer src="/trail-detail.js"></script><script defer src="/layer-controls.js"></script><script defer src="/weather.js"></script><script defer src="/map-inspection.js"></script><script defer src="/map-ui.js"></script><script defer src="/map-navigation.js"></script><script defer src="/widgets.js"></script><script defer src="/map-legend.js"></script><script defer src="/workspace.js"></script><script defer src="/app.js"></script>
 <link rel="stylesheet" href="/surf.css"><link rel="stylesheet" href="/place-reports.css">
 <link rel="stylesheet" href="/regions.css"><link rel="stylesheet" href="/map-legend.css"><link rel="stylesheet" href="/weather-layout.css"><link rel="stylesheet" href="/layer-progress.css"><link rel="stylesheet" href="/saved-library.css"><link rel="stylesheet" href="/widget-modern.css"><script defer src="/controls-modern.js"></script><link rel="stylesheet" href="/compact-views.css"><script defer src="/compact-views.js"></script><link rel="stylesheet" href="/mobile-surface.css"><script defer src="/mobile-surface.js"></script><script defer src="/icon-controls.js"></script><link rel="stylesheet" href="/plan-workspace.css">
+<link rel="stylesheet" href="/map-panels.css">
+<link rel="stylesheet" href="/activity.css">
 </head><body data-theme="dark">
 <main id="googleMap" aria-label="Google photorealistic 3D map"></main>
 <nav id="appRail" aria-label="Main navigation"><a class="rail-brand" href="/" aria-label="BC Mapping home" data-tooltip="BC Mapping"><img class="brand-app-icon" src="/brand/app-icon.png" width="38" height="38" alt="" decoding="async"></a><div class="rail-main"><button id="layersTab" class="active" aria-pressed="true" aria-label="Layers" data-tooltip="Layers" data-icon="layers"><span id="layerCount" hidden>1</span></button><button id="destinationsTab" aria-pressed="false" aria-label="Discover" data-tooltip="Discover" data-icon="discover"></button><button id="planTab" aria-pressed="false" aria-label="Route builder" data-tooltip="Route builder" data-icon="route"></button><button id="savedTab" aria-pressed="false" aria-label="Saved" data-tooltip="Saved places & routes" data-icon="star"></button><button id="exploreTab" aria-pressed="false" aria-label="Conditions" data-tooltip="Conditions" data-icon="weather"></button></div><button id="focusMode" aria-label="Hide all widgets" data-tooltip="Clean map · F" data-icon="focus"></button><button id="widgetSettings" aria-label="Widget settings" data-tooltip="Widgets" data-icon="widgets"></button><button id="navigationHelp" aria-label="Navigation settings" data-tooltip="Navigation settings" data-icon="sliders"></button></nav>
@@ -23,7 +46,7 @@
 <div class="widget-handle widget-mini-handle" data-drag-handle data-icon="grip" aria-label="Move sidebar"></div>
 <button id="sheetHandle" aria-label="Expand map workspace" aria-expanded="false"><span></span></button>
 <button id="workspaceToggle" class="small-icon panel-close" data-icon="close" aria-label="Close sidebar"></button>
-<div id="workspaceContent"><div class="region-switcher"><span>Colorado &amp; Oregon</span></div>
+<div id="workspaceContent"><button id="modeSwitch" type="button" aria-haspopup="dialog" aria-controls="modePicker"></button><div class="region-switcher"><span>Colorado &amp; Oregon</span></div>
 <section id="exploreView" hidden>
 <div class="section-title page-title"><h2>Snow &amp; avalanche</h2><button id="todayButton" class="text-button">Today</button></div>
 <label class="date-row" for="day"><span>Forecast date</span><input type="date" id="day"></label>
@@ -42,7 +65,7 @@
 <details class="agency-directory"><summary>Public trail & road directory</summary><label class="sr-only" for="publicRouteSearch">Search loaded agency routes</label><input id="publicRouteSearch" class="route-field" placeholder="Search loaded trails and roads"><p id="publicRouteCount" class="source-line">Zoom in and enable public layers.</p><div id="publicRouteList"></div></details>
 <p class="source-line map-attribution">© OpenStreetMap contributors · ODbL</p>
 </section>
-<section id="savedView" hidden><div class="section-title page-title"><h2>Saved</h2><span id="savedCount"></span></div><label class="sr-only" for="savedSearch">Search saved places and routes</label><input id="savedSearch" class="library-search" type="search" placeholder="Find a place or route…"><div class="library-tabs" aria-label="Saved items"><button id="savedPlacesTab" aria-pressed="true">Places</button><button id="savedRoutesTab" aria-pressed="false">Routes</button></div><form id="savedRouteNameForm" class="library-rename" hidden><label class="sr-only" for="savedRouteName">Route name</label><input id="savedRouteName" maxlength="200" required><button type="submit">Save name</button></form><div id="savedPlaces"></div><div id="savedRoutes" hidden></div></section>
+<section id="savedView" hidden><div class="section-title page-title"><h2>Saved</h2><span id="savedCount"></span><button id="sharedMaps" type="button" hidden>Shared maps</button></div><label class="sr-only" for="savedSearch">Search saved places and routes</label><input id="savedSearch" class="library-search" type="search" placeholder="Find a place or route…"><div class="library-tabs" aria-label="Saved items"><button id="savedPlacesTab" aria-pressed="true">Places</button><button id="savedRoutesTab" aria-pressed="false">Routes</button></div><form id="savedRouteNameForm" class="library-rename" hidden><label class="sr-only" for="savedRouteName">Route name</label><input id="savedRouteName" maxlength="200" required><button type="submit">Save name</button></form><div id="savedPlaces"></div><div id="savedRoutes" hidden></div></section>
 <section id="planView" hidden>
 <div class="section-title page-title"><div><h2>Find your next way out.</h2></div><button id="clearRoute" class="text-button" data-icon="trash">Clear</button></div>
 <div class="route-composer">
@@ -53,7 +76,7 @@
 <div class="prompt-examples"><button id="exampleRoute">Hike near Minturn <span>↗</span></button></div>
 <details class="ai-privacy"><summary id="aiConnectionLabel">Connected to Gemini</summary><p id="aiStatus" class="source-line">Checking AI connection…</p></details>
 <div id="aiProgress" class="ai-progress" hidden role="status" aria-live="polite"><div class="progress-heading"><span class="progress-orb" data-icon="sparkles"></span><strong id="progressTitle"></strong><button id="cancelAI" class="small-icon" data-icon="close" aria-label="Cancel AI planning"></button></div><p id="progressNote"></p><ol id="progressSteps"></ol></div><div id="routeOptions"></div><div id="routeEnrichment"></div>
-<div class="route-method"><span>Waypoints</span><button id="swapRoute" class="text-button" data-icon="swap">Reverse</button></div>
+<div class="route-method"><span>Waypoints</span><select id="routeActivity" data-menu-ready="true" aria-label="Route activity"><option value="hike">Hike</option><option value="backpack">Backpack</option><option value="bike">Bike</option><option value="ski">Ski tour</option><option value="offroad">OHV</option></select><button id="swapRoute" class="text-button" data-icon="swap">Reverse</button></div>
 <div class="waypoint-list">
 <div class="waypoint-row"><span class="waypoint-symbol start">A</span><div class="waypoint-field"><label for="routeStart">Start / parking</label><input id="routeStart" autocomplete="off" aria-autocomplete="list" aria-controls="startSuggestions" placeholder="Search or choose on map"><div id="startSuggestions" class="endpoint-suggestions" hidden></div></div><button id="pickStart" class="small-icon" data-icon="crosshair" aria-label="Choose start on the map" title="Choose on map"></button></div>
 <div id="viaWaypoints"></div><div class="waypoint-row"><span class="waypoint-symbol end">B</span><div class="waypoint-field"><label for="routeEnd">Finish / destination</label><input id="routeEnd" autocomplete="off" aria-autocomplete="list" aria-controls="endSuggestions" placeholder="Peak, trail, or endpoint"><div id="endSuggestions" class="endpoint-suggestions" hidden></div></div><button id="pickEnd" class="small-icon" data-icon="crosshair" aria-label="Choose destination on the map" title="Choose on map"></button></div>
@@ -65,21 +88,37 @@
 </section>
 <section id="layersView">
 <div class="section-title page-title"><h2>Map layers</h2><button id="resetLayers" class="text-button">Reset</button></div>
+<div id="layerPanelTop">
+<nav aria-label="Layer groups" id="layerGroups"><button data-group="focus">Quick</button><button data-group="trails">Trails</button><button data-group="places">Places</button><button data-group="settings">Settings</button></nav>
+<div id="trailPresets" role="group" aria-label="Show only these trail lines">
+<button data-preset="all">All</button><button data-preset="hiking">Hiking</button><button data-preset="bike">MTB</button><button data-preset="mvum">OHV</button></div>
+</div>
 <div class="layer-master"><span class="layer-glyph danger" data-icon="shield"></span><label for="forecastOn"><strong>Avalanche colors</strong><span>Forecast zones &amp; slope tint</span></label><input id="forecastOn" type="checkbox" checked></div>
 <details class="layer-section" open><summary><span data-icon="route"></span>Trails &amp; ski areas</summary><div class="layer-body">
 <div class="layer-row"><span class="layer-glyph route" data-icon="route"></span><label for="recreationOn">All trail overlays</label><input id="recreationOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph ski" data-icon="ski"></span><label for="runsOn">Resort runs</label><input id="runsOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph tour" data-icon="ski"></span><label for="toursOn">Touring lines</label><input id="toursOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph lift" data-icon="lift"></span><label for="liftsOn">Ski lifts</label><input id="liftsOn" type="checkbox" checked></div>
-<div class="layer-row"><span class="layer-glyph trail" data-icon="hike"></span><label for="trailsOn">Walking &amp; bike trails</label><input id="trailsOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="trailsOn">Hiking trails</label><input id="trailsOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="bikeTrailsOn">MTB trails</label><input id="bikeTrailsOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="tracksOn">Roads &amp; tracks</label><input id="tracksOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="dispersedOn">Dispersed camping</label><input id="dispersedOn" type="checkbox"></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="nuclearOn">Nuclear test archive</label><input id="nuclearOn" type="checkbox"></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="flightHistoryOn">Missile test history</label><input id="flightHistoryOn" type="checkbox"></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="investigationOn">Public investigations</label><input id="investigationOn" type="checkbox"></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="campOn">Camping</label><input id="campOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="climbOn">Climbing</label><input id="climbOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="waterfallsOn">Waterfalls</label><input id="waterfallsOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="swimOn">Swimming holes</label><input id="swimOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph"></span><label for="hotSpringsOn">Hot springs</label><input id="hotSpringsOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph parking" data-icon="parking"></span><label for="parkingOn">Parking</label><input id="parkingOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph trail" data-icon="trailhead"></span><label for="trailheadsOn">Trailheads</label><input id="trailheadsOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph" data-icon="discover"></span><label for="surfOn">Surf spots</label><input id="surfOn" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph area" data-icon="discover"></span><label for="destinationsOn">Area pins</label><input id="destinationsOn" type="checkbox" checked></div>
 </div></details>
-<details class="layer-section" id="agencyLayers" open><summary><span data-icon="route"></span>Public trails & off-road</summary><div class="layer-body"><div class="layer-row"><span class="layer-glyph" data-icon="hike"></span><label for="public-trails">USFS trails<small id="count-trails">Zoom in</small></label><input id="public-trails" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-roads">USFS forest roads<small id="count-roads">Zoom in</small></label><input id="public-roads" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-mvum">4×4 / OHV designations<small id="count-mvum">Zoom in</small></label><input id="public-mvum" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph" data-icon="land"></span><label for="public-blm">BLM trails & roads<small id="count-blm">Zoom in</small></label><input id="public-blm" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="terrain"></span><label for="public-contours">USGS topo contours<small id="count-contours">Zoom in</small></label><input id="public-contours" type="checkbox"></div><p id="publicLayerStatus" class="source-line" role="status"></p></div></details><div id="controls">
+<details class="layer-section" id="agencyLayers" open><summary><span data-icon="route"></span>Public trails & off-road</summary><div class="layer-body"><div class="layer-row"><span class="layer-glyph" data-icon="hike"></span><label for="public-trails">USFS trails<small id="count-trails">Zoom in</small></label><input id="public-trails" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-roads">USFS forest roads<small id="count-roads">Zoom in</small></label><input id="public-roads" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-mvum">OHV designations<small id="count-mvum">Zoom in</small></label><input id="public-mvum" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="land"></span><label for="public-blm">BLM trails & roads<small id="count-blm">Zoom in</small></label><input id="public-blm" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="terrain"></span><label for="public-contours">USGS topo contours<small id="count-contours">Zoom in</small></label><input id="public-contours" type="checkbox"></div><p id="publicLayerStatus" class="source-line" role="status"></p></div></details><div id="controls">
 <details class="layer-section"><summary><span data-icon="terrain"></span>Terrain &amp; avalanche detail</summary><div class="layer-body">
-<label for="op">Forecast opacity</label><input type="range" id="op" min="0.05" max="0.9" step="0.05" value="0.25">
-<label class="control-toggle" for="slopeOn"><input id="slopeOn" type="checkbox" checked>Individual slope colors</label>
+<label for="op">Forecast opacity</label><input type="range" id="op" min="0.05" max="0.9" step="0.05" value="0.15">
+<label class="control-toggle" for="slopeOn"><input id="slopeOn" type="checkbox">Individual slope colors</label>
 <label for="slopeOp">Slope color opacity</label><input type="range" id="slopeOp" min="0.1" max="1" step="0.05" value="0.65">
 <label for="minSlope">Shade slopes above <span id="minSlopeV">30</span>°</label><input type="range" id="minSlope" min="20" max="40" step="1" value="30">
 <div class="sectionHead"><label class="control-toggle" for="slopeAngleOn"><input id="slopeAngleOn" type="checkbox">Slope angle</label><button id="slopeAngleSectionToggle" class="sectionToggle" aria-label="Expand slope angle details">+</button></div>
@@ -100,13 +139,13 @@
 </div></details>
 <details class="layer-section"><summary><span data-icon="map"></span>Map display</summary><div class="layer-body">
 <label class="control-toggle" for="iconsOn"><input id="iconsOn" type="checkbox" checked>Map icons</label>
-<label class="control-toggle" for="peaksOn"><input id="peaksOn" type="checkbox" checked>Mountain peaks</label>
+<label class="control-toggle" for="peaksOn"><input id="peaksOn" type="checkbox">Mountain peaks</label>
 <label for="googleStyle">3D base style</label><select id="googleStyle"><option value="HYBRID">Satellite + labels</option><option value="SATELLITE">Satellite only</option></select>
 <label for="googleQuality">3D detail</label><select id="googleQuality"><option value="FIDELITY">Maximum detail</option><option value="PERFORMANCE">Faster / lower memory</option></select>
 </div></details>
 </div>
 <details class="layer-section" id="localDataLayers" open><summary><span data-icon="map"></span>State &amp; county data</summary><div class="layer-body">
-<div id="cpwLayerControls"><label class="control-toggle" for="cpwOn"><input id="cpwOn" type="checkbox" checked>COTREX &amp; CPW trails</label><label class="control-toggle" for="cpwWinterOnly"><input id="cpwWinterOnly" type="checkbox">Winter uses only</label><p id="cpwLayerStatus" class="small" role="status"></p></div>
+<div id="cpwLayerControls"><label class="control-toggle" for="cpwOn"><input id="cpwOn" type="checkbox">COTREX &amp; CPW trails</label><label class="control-toggle" for="cpwWinterOnly"><input id="cpwWinterOnly" type="checkbox">Winter uses only</label><p id="cpwLayerStatus" class="small" role="status"></p></div>
 <div id="countyLayerControls"><label class="control-toggle" for="countyZoningOn"><input id="countyZoningOn" type="checkbox">Washington County districts</label><label class="control-toggle" for="countyTaxlotsOn"><input id="countyTaxlotsOn" type="checkbox">Washington County tax lots</label><button id="showCountyLayers" type="button" class="text-button">View county data</button><label for="countyZoningOpacity">District shading</label><input id="countyZoningOpacity" type="range" min="0.08" max="0.5" step="0.02" value="0.22"><p id="countyLayerStatus" class="small" role="status"></p></div>
 </div></details>
 <details id="navigationSettings" class="layer-section"><summary><span data-icon="cursor"></span>Map navigation</summary></details>
@@ -164,4 +203,7 @@
 <label class="toggle-row"><input id="includeUnrated" type="checkbox" checked>Include unknown difficulty</label>
 <p class="small">Elevation gain/loss is sampled for a built route. It is not available consistently across all public trails, so missing values are not guessed.</p>
 <div class="row"><button id="resetFilters">Reset</button><button id="applyFilters" class="on">Done</button></div></dialog>
-<dialog id="areasDialog"><div class="directory-header"><h2>Explore Colorado</h2><button id="closeAreas" class="small-icon" data-icon="close" aria-label="Close destinations"></button></div><label class="sr-only" for="areaSearch">Search Colorado areas</label><input id="areaSearch" class="route-field" placeholder="Find a resort, pass, or area…"><div id="allAreasList"></div><p class="source-line map-attribution">© OpenStreetMap contributors · ODbL</p></dialog><button id="restoreUI" data-icon="widgets">Show widgets</button><div id="widgetMenu" class="widget-menu" hidden><h3>Make it your map</h3><label class="preference-toggle"><span>Search</span><input id="showSearchWidget" type="checkbox" checked></label><label class="preference-toggle"><span>Sidebar</span><input id="showPanelWidget" type="checkbox" checked></label><label class="preference-toggle"><span>Map controls</span><input id="showControlsWidget" type="checkbox" checked></label><p class="asset-credit"><a href="https://www.flaticon.com/free-icon/ski_94150" target="_blank" rel="noopener">Ski icon by Magnific · Flaticon</a></p><button id="resetWidgetLayout" data-icon="widgets">Reset widget positions</button></div></body></html>
+<dialog id="areasDialog"><div class="directory-header"><h2>Explore Colorado</h2><button id="closeAreas" class="small-icon" data-icon="close" aria-label="Close destinations"></button></div><label class="sr-only" for="areaSearch">Search Colorado areas</label><input id="areaSearch" class="route-field" placeholder="Find a resort, pass, or area…"><div id="allAreasList"></div><p class="source-line map-attribution">© OpenStreetMap contributors · ODbL</p></dialog><button id="restoreUI" data-icon="widgets">Show widgets</button><div id="widgetMenu" class="widget-menu" hidden><h3>Make it your map</h3><label class="preference-toggle"><span>Search</span><input id="showSearchWidget" type="checkbox" checked></label><label class="preference-toggle"><span>Sidebar</span><input id="showPanelWidget" type="checkbox" checked></label><label class="preference-toggle"><span>Map controls</span><input id="showControlsWidget" type="checkbox" checked></label><p class="asset-credit"><a href="https://www.flaticon.com/free-icon/ski_94150" target="_blank" rel="noopener">Ski icon by Magnific · Flaticon</a></p><button id="resetWidgetLayout" data-icon="widgets">Reset widget positions</button></div><dialog id="modePicker" aria-labelledby="modeTitle">
+<header><h2 id="modeTitle">Choose an activity</h2><button type="button" id="modeClose" aria-label="Close map modes">×</button></header>
+<div id="modeGrid"></div><p>Each map remembers its layers. Your route and camera stay in place.</p></dialog>
+</body></html>

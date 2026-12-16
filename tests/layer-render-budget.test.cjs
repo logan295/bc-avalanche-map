@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 let now=0,frame=0;const frames=[],costs=new Map();
-const context={performance:{now:()=>now},Map,Set,WeakMap,console,requestAnimationFrame:fn=>frames.push(fn),markerRole:()=> 'hiking',MapMarkerRoles:{hiking:{label:'Hiking'}},mapPin:()=>({})};vm.createContext(context);
+const context={...require('../static/map-markers.js'),performance:{now:()=>now},Map,Set,WeakMap,console,requestAnimationFrame:fn=>frames.push(fn),mapPin:()=>({})};vm.createContext(context);
 vm.runInContext(fs.readFileSync('static/layer-render-budget.js','utf8')+'\n'+fs.readFileSync('static/google-3d.js','utf8')+';this.Budget=LayerRenderBudget;this.Scene=GoogleTerrainScene;',context);
 class Native{constructor(options){Object.assign(this,options);this.dataset={};now++;costs.set(frame,(costs.get(frame)||0)+1);}append(){}addEventListener(){}remove(){if(this.parentElement){now++;costs.set(frame,(costs.get(frame)||0)+1);}this.parentElement=null;}}
 function scene(){const s=new context.Scene({clientWidth:800,clientHeight:600},{});s.lib={Polyline3DInteractiveElement:Native};s.element={append:e=>e.parentElement=s.element};s.viewportBounds=()=>({w:0,s:0,e:1,n:1});s.iconsVisible=false;s.recreationData={features:Array.from({length:120},(_,i)=>({type:'Feature',properties:{id:'trail-'+i,name:'Trail '+i,category:'trail'},geometry:{type:'LineString',coordinates:[[.1,.1],[.2,.2]]}}))};return s;}

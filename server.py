@@ -16,6 +16,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from html.parser import HTMLParser
 from urllib.parse import urlparse, parse_qs
 
+import shared_maps
 import colorado_trails, county_layers
 import recreation, planner, public_layers, oregon_forecast, place_research, ownership, place_photos, marine, report_store
 from regions import get_region, region_for_bounds
@@ -615,7 +616,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path not in ("/api/route-intent", "/api/place-report", "/api/place-photos", "/api/place-links", "/api/reports/control"):
+        if path not in ("/api/shared-map", "/api/route-intent", "/api/place-report", "/api/place-photos", "/api/place-links", "/api/reports/control"):
             return self._json({"error": "Not found"}, 404)
         origin = self.headers.get("Origin", "")
         if origin and urlparse(origin).netloc != self.headers.get("Host"):
@@ -625,6 +626,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < length <= 100000: raise ValueError("Request is too large or empty")
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict): raise ValueError("Expected a JSON object")
+            if path == '/api/shared-map':
+                return self._json(shared_maps.handle(payload))
             if path == '/api/reports/control':
                 if type(payload.get('enabled')) is not bool:raise ValueError('Provide an enabled boolean.')
                 return self._json(report_store.enabled(payload['enabled']))
@@ -728,6 +731,7 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/config":
             config = load_secrets()
             return self._json({"google_maps_api_key": config.get("GOOGLE_MAPS_API_KEY", ""),
+                               "sharing_enabled": shared_maps.enabled(),
                                **planner.configuration(config), **place_research.configuration(config)})
         m = SAT_TILE_RE.match(u.path)
         if m:

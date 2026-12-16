@@ -42,8 +42,15 @@ function initWorkspace({map,loadDay,showDetail,showSnotelDetail,showWeatherDetai
   $('legendHeader').onclick=()=>{const collapsed=$('legend').classList.toggle('collapsed');$('legendHeader').setAttribute('aria-expanded',String(!collapsed));$('legendToggle').textContent=collapsed?'⌃':'⌄';};
   $('legendClose').onclick=()=>{$('legend').hidden=true;};
   $('resetLayers').onclick=()=>{
-    for(const id of ['slopeOn','slopeAngleOn','publicLandOn','privateLandOn','blmShadeOn','peaksOn','snotelOn','wxOn']){const el=$(id);el.checked=id==='peaksOn'||id==='slopeOn'&&BCRegions.current.id==='colorado';el.dispatchEvent(new Event('change'));}
-    for(const [id,v]of [['op','.25'],['slopeOp','.65'],['minSlope','30'],['slopeAngleOp','.6']]){$(id).value=v;$(id).dispatchEvent(new Event('input'));}
+    for(const id of ['slopeOn','slopeAngleOn','publicLandOn','privateLandOn','blmShadeOn','peaksOn','snotelOn','wxOn','public-trails','public-roads','public-mvum','public-blm','public-contours','cpwOn','cpwWinterOnly','countyZoningOn','countyTaxlotsOn','surfOn','iconsOn']){
+      const el=$(id);
+      if(el.checked===el.defaultChecked)continue;
+      el.checked=el.defaultChecked;
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    for(const id of ['op','slopeOp','minSlope','slopeAngleOp']){
+      const el=$(id);el.value=el.defaultValue;el.dispatchEvent(new Event('input',{bubbles:true}));
+    }
     updateLayerCount();
   };
   function updateLayerCount(){$('layerCount').textContent=[...$('controls').querySelectorAll('input[type=checkbox]')].filter(e=>e.checked).length;}
@@ -64,14 +71,23 @@ function initWorkspace({map,loadDay,showDetail,showSnotelDetail,showWeatherDetai
     if(googleActive)try{const e=scene.element;localStorage.setItem('bc-google-camera',JSON.stringify({center:{lng:e.center.lng,lat:e.center.lat,altitude:e.center.altitude},range:e.range,tilt:e.tilt,heading:e.heading}));}catch(_){}
   }
   $('googleStyle').onchange=()=>{if(scene?.element)scene.element.mode=$('googleStyle').value;};
-  $('googleQuality').onchange=()=>{if(scene?.element)scene.element.qualityMode=$('googleQuality').value;};
+  try{
+    const quality=localStorage.getItem('bc-google-quality');
+    if(['PERFORMANCE','FIDELITY'].includes(quality))$('googleQuality').value=quality;
+    else if(phone())$('googleQuality').value='PERFORMANCE';
+  }catch(_){}
+  $('googleQuality').onchange=()=>{try{localStorage.setItem('bc-google-quality',$('googleQuality').value);}catch(_){}if(scene?.element)scene.element.qualityMode=$('googleQuality').value;};
   async function connectGoogle(){
     try{
-      const r=await fetch('/api/config');if(!r.ok)throw new Error('Restart the Python server to load mapping configuration.');
-      const c=await r.json();if(!c.google_maps_api_key)throw new Error('Add GOOGLE_MAPS_API_KEY to secrets.env to connect Google Satellite 3D.');
+      const c=await BCRegions.config();if(!c.google_maps_api_key)throw new Error('Add GOOGLE_MAPS_API_KEY to secrets.env to connect Google Satellite 3D.');
       if(!scene)scene=new GoogleTerrainScene($('googleMap'),{onFeature:showDetail,onError:message=>{$('sceneStatus').hidden=true;$('setupMessage').textContent=message;if(!$('googleSetup').open)$('googleSetup').showModal();},onReady:()=>{$('sceneStatus').hidden=true;},onCameraChange:cameraChanged});
-      $('sceneStatus').hidden=false;await scene.start(c.google_maps_api_key,map.getCenter(),map.getZoom());
-      scene.element.mode=$('googleStyle').value;scene.element.qualityMode=$('googleQuality').value;
+      let saved;
+      try{saved=JSON.parse((new URLSearchParams(location.search).has('region')?null:localStorage.getItem('bc-google-camera'))||localStorage.getItem('bc-google-camera-'+BCRegions.current.id));}catch(_){}
+      const initial={mode:$('googleStyle').value,qualityMode:$('googleQuality').value};
+      if(!map.pendingCamera&&saved&&[saved.center?.lng,saved.center?.lat,saved.center?.altitude,saved.range,saved.tilt,saved.heading].every(Number.isFinite)&&saved.range>=30&&saved.range<=40000000){
+        for(const key of ['center','range','tilt','heading'])initial[key]=saved[key];
+      }
+      $('sceneStatus').hidden=false;await scene.start(c.google_maps_api_key,map.getCenter(),map.getZoom(),initial);
       const pendingCamera=map.takePendingCamera?.();map.attachScene(scene);scene.getElevation=getElevation;initMapInspection({scene,getElevation,esc});scene.onLocation=(coord,name,show=true)=>weather.lookup(coord,name,{show});googleActive=true;document.body.classList.add('google-active');
       if(!publicLayers)publicLayers=new PublicTerrainLayers({scene,map,esc});
       if(!localLayers)localLayers=initLocalMapLayers({scene,map,esc});
@@ -79,11 +95,11 @@ function initWorkspace({map,loadDay,showDetail,showSnotelDetail,showWeatherDetai
         layers=new GoogleLayerManager({scene,map,getSlopeTile,showSnotelDetail,showWeatherDetail,selectPeak,esc});
         scene.onPointerMove=coord=>{if($('slopeAngleOn').checked)readSlopeAt({lngLat:{lng:coord[0],lat:coord[1]}});};
         scene.onHistoryCoordinate=coord=>{if(!historyPicking)return false;historyPicking=false;$('historyPick').classList.remove('on');$('historyPick').setAttribute('aria-pressed','false');$('mapSelection').hidden=true;openHistoryView(coord[1],coord[0]);return true;};
-        let saved;try{saved=JSON.parse((new URLSearchParams(location.search).has('region')?null:localStorage.getItem('bc-google-camera'))||localStorage.getItem('bc-google-camera-'+BCRegions.current.id));}catch(_){}
-        if(!pendingCamera&&saved&&[saved.center?.lng,saved.center?.lat,saved.center?.altitude,saved.range,saved.tilt,saved.heading].every(Number.isFinite)&&saved.range>=30&&saved.range<=40000000){Object.assign(scene.element,saved);}
+
       }
       if(pendingCamera){if(pendingCamera.bounds)scene.fitCoordinates(pendingCamera.bounds);else{await scene.lookAt(pendingCamera.center.lng,pendingCamera.center.lat,scene.rangeForZoom(pendingCamera.zoom));if(Number.isFinite(pendingCamera.bearing))scene.element.heading=pendingCamera.bearing;if(Number.isFinite(pendingCamera.pitch))scene.element.tilt=pendingCamera.pitch;}}
       scene.onHeadingChange=heading=>{$('dial').style.transform=`rotate(${-heading}deg)`;$('headingValue').textContent=Math.round((heading+360)%360)+'°';};scene.onTiltChange=tilt=>{$('tiltRange').value=tilt;$('tiltValue').textContent=Math.round(tilt)+'°';};
+      scene.setOpacity(+$('op').value);
       if(forecast)scene.setForecast(forecast);
       document.dispatchEvent(new Event('renderer-changed'));cameraChanged();
     }catch(e){$('sceneStatus').hidden=true;$('setupMessage').textContent=e.message;if(!$('googleSetup').open)$('googleSetup').showModal();}

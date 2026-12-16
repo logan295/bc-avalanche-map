@@ -104,7 +104,7 @@ const PlaceReports=(()=>{
   const state=active={name,coord,kind,placeId,host,key:keyFor({name,coord,kind})};const saved=cache.get('/api/place-report'+state.key);if(saved&&Date.now()-saved.time<(saved.data.enrichment_pending?5000:3600000))state.report=saved.data;const links=cache.get('/api/place-links'+state.key);state.links=links?.data.quick_links||state.report?.quick_links||[];state.linksChecked=Boolean(links);
   // Reuse the inspector's fixed action area; detail pages never require scrolling.
   const actions=document.querySelector('#detailBody .feature-actions-secondary'),footer=document.getElementById('inspectorFooter');
-  if(actions&&footer){footer.prepend(actions);MapUI.refresh();}
+  if(actions&&footer&&!host.closest('.trail-card')){footer.prepend(actions);MapUI.refresh();}
   const body=document.getElementById('detailBody');
   state.nativeFacts=[];
   const distance=body.querySelector('.feature-distance strong')?.textContent.trim();
@@ -113,7 +113,7 @@ const PlaceReports=(()=>{
    const label=row.querySelector('small,dt')?.textContent.trim(),value=row.querySelector('strong,dd')?.textContent.trim();
    if(label&&/^(surface|manager|access)$/i.test(label)&&value&&!/^(?:not documented|unverified|unknown|not available|—)$/i.test(value))state.nativeFacts.push((/^access$/i.test(label)?'Mapped access':label)+': '+value);
   }
-  if(!body.dataset.kind){
+  if(!body.dataset.kind&&!host.closest('.trail-card')){
    const native=document.createElement('div');native.className='mini-native-details';state.nativeHost=native;
    const append=node=>{
     if(node.matches?.('details')){const heading=document.createElement('strong');heading.textContent=node.querySelector('summary')?.textContent||'Map details';native.append(heading);for(const child of [...node.children])if(child.tagName!=='SUMMARY')append(child);node.remove();return;}

@@ -40,9 +40,16 @@ class GoogleLayerManager {
   }
  }
  async refreshTerrain(){
-  if(performance.now()-(this.scene.lastCameraEvent||0)<320){if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.cancel('terrain');this.serial++;clearTimeout(this.terrainIdle);this.terrainIdle=setTimeout(()=>this.refreshTerrain(),340);return;}
+  clearTimeout(this.terrainIdle);
   const serial=++this.serial,active=[];if(this.$('slopeAngleOn').checked)active.push('angle');if((BCRegions.at?.(this.scene.center.lng,this.scene.center.lat)?.id||BCRegions.current.id)==='colorado'&&this.$('forecastOn').checked&&this.$('slopeOn').checked)active.push('danger');
   const zoom=this.map.getZoom();if(!active.length||zoom<7){if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.cancel('terrain');for(const k of this.visibleTiles)this.scene.clearOverlay('terrain-'+k);this.visibleTiles.clear();this.$('terrainStatus').textContent=active.length?'Zoom in to see terrain analysis.':'';return;}
+  // Clear disabled analysis immediately, even mid-gesture or before the next draw.
+  for(const key of this.visibleTiles){
+    const [kind,,revision]=key.split('/');
+    if(active.includes(kind)&&(kind!=='danger'||+revision===this.revision))continue;
+    this.scene.clearOverlay('terrain-'+key);this.visibleTiles.delete(key);
+  }
+  if(performance.now()-(this.scene.lastCameraEvent||0)<320){if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.cancel('terrain');this.terrainIdle=setTimeout(()=>this.refreshTerrain(),340);return;}
   const b=this.map.getBounds(),[w,s,e,n]=(BCRegions.clip?BCRegions.clip([b.w,b.s,b.e,b.n]):BCRegions.current.bounds),west=Math.max(w,b.w),east=Math.min(e,b.e),south=Math.max(s,b.s),north=Math.min(n,b.n);
   if(west>=east||south>=north){if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.cancel('terrain');this.$('terrainStatus').textContent='Terrain analysis covers '+BCRegions.current.name+'.';for(const k of this.visibleTiles)this.scene.clearOverlay('terrain-'+k);this.visibleTiles.clear();return;}
   const tile=(z,lng,lat)=>[(lng+180)/360*2**z,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*2**z];
@@ -54,8 +61,19 @@ class GoogleLayerManager {
   const latFor=(y,level)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**level)))*180/Math.PI;
   for(const key of this.visibleTiles)if(!wanted.has(key)){const[kind,,revision,level,x,y]=key.split('/'),l=+level,tx=+x,ty=+y,tw=tx/2**l*360-180,te=(tx+1)/2**l*360-180,tn=latFor(ty,l),ts=latFor(ty+1,l);if(!active.includes(kind)||(kind==='danger'&&+revision!==this.revision)||te<west||tw>east||tn<south||ts>north){this.scene.clearOverlay('terrain-'+key);this.visibleTiles.delete(key);}}
   for(const key of [...this.visibleTiles])if(this.visibleTiles.size>54&&!wanted.has(key)){this.scene.clearOverlay('terrain-'+key);this.visibleTiles.delete(key);}
-  const pending=jobs.filter(j=>!this.visibleTiles.has(j.key));if(!pending.length)return;
-  const meters=40075016.686*Math.cos(this.scene.center.lat*Math.PI/180)/(256*2**z);this.$('terrainStatus').textContent='Loading terrain analysis…';
+  const pending=jobs.filter(j=>!this.visibleTiles.has(j.key));
+  const meters=40075016.686*Math.cos(this.scene.center.lat*Math.PI/180)/(256*2**z);
+  const gridStatus=`Terrain grid ≈ ${Math.round(meters*(this.$('googleQuality').value==='PERFORMANCE'?2:1))} m · Mapzen / AWS. Regional forecast model; not measured slope danger.`;
+  if(!pending.length){
+    // Returning to a warm zoom can interrupt a replacement. Release the abandoned tiles.
+    for(const key of this.visibleTiles)if(!wanted.has(key)){
+      this.scene.clearOverlay('terrain-'+key);this.visibleTiles.delete(key);
+    }
+    if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.finish('terrain');
+    this.$('terrainStatus').textContent=gridStatus;
+    return;
+  }
+  this.$('terrainStatus').textContent='Loading terrain analysis…';
   let errors=0,completed=0;if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.set({id:'terrain',label:'Terrain shading',phase:'preparing',done:0,total:pending.length});
   // Two worker jobs at a time keep native map interactions responsive.
   for(let i=0;i<pending.length;i+=2){if(serial!==this.serial)return;await Promise.all(pending.slice(i,i+2).map(async job=>{
@@ -65,6 +83,6 @@ class GoogleLayerManager {
   }));}
   if(serial===this.serial&&!errors)for(const key of this.visibleTiles)if(!wanted.has(key)){this.scene.clearOverlay('terrain-'+key);this.visibleTiles.delete(key);}
   if(serial===this.serial&&typeof LayerLoadProgress!=='undefined'){if(errors)LayerLoadProgress.set({id:'terrain',label:'Terrain shading',phase:'error',message:'Some terrain tiles could not load.'});else LayerLoadProgress.finish('terrain');}
-  if(serial===this.serial)this.$('terrainStatus').textContent=errors?'Some terrain tiles could not load. Missing shading is not a safety signal.':`Terrain grid ≈ ${Math.round(meters*(this.$('googleQuality').value==='PERFORMANCE'?2:1))} m · Mapzen / AWS. Regional forecast model; not measured slope danger.`;
+  if(serial===this.serial)this.$('terrainStatus').textContent=errors?'Some terrain tiles could not load. Missing shading is not a safety signal.':gridStatus;
  }
 }

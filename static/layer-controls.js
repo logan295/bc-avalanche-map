@@ -1,6 +1,25 @@
 function initLayerControls({map,getScene}){
  const $=id=>document.getElementById(id);let on=true;
  try{on=localStorage.getItem('bc-danger-colors')!=='off';}catch(_){}
+ // Read preferences before the SDK starts. A toggle during startup must win over an old value.
+ for(const id of ['public-trails','public-roads','public-mvum','public-blm','public-contours','cpwOn','cpwWinterOnly','countyZoningOn','countyTaxlotsOn','peaksOn','slopeOn']){
+   const input=$(id),key=id.startsWith('public-')?'bc-'+id:'bc-local-'+id;
+   try{const saved=localStorage.getItem(key);if(saved!==null)input.checked=saved==='on';}catch(_){}
+   input.addEventListener('change',()=>{try{localStorage.setItem(key,input.checked?'on':'off');}catch(_){}});
+ }
+ // Use the same artwork here as on the map and in search results.
+ const symbols={waterfallsOn:'waterfall',swimOn:'swimming',hotSpringsOn:'hotSpring',runsOn:'ski',toursOn:'backcountry',liftsOn:'lift',trailsOn:'hiking',bikeTrailsOn:'bike',
+  tracksOn:'tracks',dispersedOn:'dispersed',nuclearOn:'nuclear',flightHistoryOn:'flightHistory',investigationOn:'investigation',campOn:'backpacking',climbOn:'climb',parkingOn:'parking',trailheadsOn:'trailhead',
+  surfOn:'surf',destinationsOn:'place',cpwOn:'cpw',peaksOn:'peak',wxOn:'weather',snotelOn:'snow',
+  'public-trails':'trails','public-roads':'roads','public-mvum':'mvum','public-blm':'blm'};
+ for(const [id,role] of Object.entries(symbols)){
+  const input=$(id),holder=input.closest('.layer-row')?.querySelector('.layer-glyph');
+  if(holder){
+   holder.removeAttribute('data-icon');
+   holder.classList.add('layer-art');
+   holder.replaceChildren(categoryBadge(role,24));
+  }else input.after(categoryBadge(role,22));
+ }
  $('forecastOn').checked=on;
  function apply(){
   const on=$('forecastOn').checked;

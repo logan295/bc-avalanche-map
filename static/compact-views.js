@@ -44,16 +44,11 @@ if(typeof document!=='undefined')(()=>{
  }
  function atomicFields(parent){const nodes=[...parent.children],out=[];for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.tagName==='LABEL'&&nodes[i+1]?.matches('input,select,.linear-select')){const pair=document.createElement('div');pair.className='compact-field';parent.insertBefore(pair,n);pair.append(n,nodes[++i]);out.push(pair);}else out.push(n);}return out;}
  function unwrapDetails(d){d.open=true;d.classList.add('compact-open-section');return d.querySelector(':scope > .layer-body,:scope > .preference-body')||d;}
- function layers(){const root=$('layersView'),details=[...root.querySelectorAll('.layer-section')],views=[];
-  for(const d of details){const name=d.querySelector('summary')?.textContent.trim()||'Settings',body=unwrapDetails(d);d.dataset.compactLabel=name;const p=panel(name,[d]);views.push(p);atomicFields(body);flow(body,name);}
-  const master=$('forecastOn').closest('.layer-master');const terrain=views.find(v=>v.dataset.viewLabel.includes('Terrain'));if(terrain)terrain.prepend(master);
-  const statusList=document.createElement('div'),statusPanel=panel('Layer status',[statusList]);views.push(statusPanel);
-  const controls=$('controls'); // Keep checkbox descendants inside #controls for existing state/count hooks.
-  const nav=deck(root,views,{label:'Layer category'});controls.append(...views.filter(v=>v.querySelector('#op,#publicLandOn,#googleStyle')));root.append(controls);
-  const statusButton=document.createElement('button');statusButton.className='layer-status-button';statusButton.type='button';statusButton.setAttribute('aria-label','Layer status');statusButton.title='Layer status';statusButton.innerHTML='<span aria-hidden="true"></span>';root.querySelector('.page-title h2').after(statusButton);statusButton.onclick=()=>nav.show(views.indexOf(statusPanel));
+ function layers(){
+  const root=$('layersView'),{statusButton,statusList}=initLayerPanel(root);
   function updateStatus({detail}){const jobs=[...detail.active,...detail.errors];statusButton.dataset.state=detail.active.length?'loading':detail.errors.length?'issues':'ready';statusList.replaceChildren();if(!jobs.length){const p=document.createElement('p');p.className='saved-library-empty';p.textContent='Your enabled layers are up to date.';statusList.append(p);}for(const job of jobs){const row=document.createElement('div');row.className='layer-status-row';const title=document.createElement('strong');title.textContent=job.label||'Map layer';const description=document.createElement('p');description.textContent=job.phase==='error'?'Temporarily unavailable. Toggle this layer to retry.':job.phase==='fetching'?'Fetching source data…':job.phase==='preparing'?'Preparing this map view…':job.total?job.done+' of '+job.total+' drawn':'Drawing map features…';row.append(title,description);statusList.append(row);}schedule();}
-  document.addEventListener('layer-progress-updated',updateStatus);updateStatus({detail:{active:LayerLoadProgress.snapshot().filter(x=>x.phase!=='error'),errors:LayerLoadProgress.snapshot().filter(x=>x.phase==='error')}});flow(statusList,'layer status');
-  root.classList.add('compact-task');return nav;
+  document.addEventListener('layer-progress-updated',updateStatus);updateStatus({detail:{active:LayerLoadProgress.snapshot().filter(x=>x.phase!=='error'),errors:LayerLoadProgress.snapshot().filter(x=>x.phase==='error')}});
+
  }
  function discover(){const root=$('destinationsView'),title=root.querySelector('.page-title'),filter=root.querySelector('.filter-row'),areaList=$('destinationList'),near=$('nearbyList'),agency=root.querySelector('.agency-directory');
   areaList.hidden=true;$('toggleAreas').hidden=true;const areas=panel('Areas',[$('areaSearch'),filter,areaList,$('allAreasList'),$('toggleAreas')]);const nearbyHeading=[...root.querySelectorAll(':scope > .section-title')].find(el=>el!==title);
@@ -82,8 +77,8 @@ if(typeof document!=='undefined')(()=>{
  function init(){
   if(!$('workspace')||!$('contextInspector'))return;
   layers();discover();controls();weather();flow($('zoneList'),'forecast regions');flow($('savedPlaces'),'saved places');flow($('savedRoutes'),'saved routes');flow($('allAreasList'),'areas');
-  $('areasDialog').classList.add('compact-directory');if($('keySymbols')){flow($('keySymbols'),'map symbols');flow($('keyAbout'),'map symbol details');}
-  new ClickPages($('detailBody'),{label:'feature details',enabled:()=>!$('detailBody').querySelector('#placeReportMount,.surf-forecast'),items:()=>{shortParagraphs($('detailBody'));return[...$('detailBody').children];}});
+  $('areasDialog').classList.add('compact-directory');
+  new ClickPages($('detailBody'),{label:'feature details',enabled:()=>!$('detailBody').querySelector('#placeReportMount,.surf-forecast,.trail-card'),items:()=>{shortParagraphs($('detailBody'));return[...$('detailBody').children];}});
   function labelFooter(){for(const button of $('inspectorFooter').querySelectorAll('.feature-actions-secondary button')){const text=button.textContent.trim();button.title=text==='Saved'?'Remove from saved':text==='Save'?'Save place':text==='More'?'More place actions':text==='Route'?'Use as route start':text;}}
   new MutationObserver(labelFooter).observe($('inspectorFooter'),{childList:true,subtree:true,characterData:true});labelFooter();
   new ResizeObserver(schedule).observe(document.documentElement);new ResizeObserver(schedule).observe($('workspace'));new MutationObserver(schedule).observe($('workspace'),{subtree:true,attributes:true,attributeFilter:['hidden']});new MutationObserver(schedule).observe($('contextInspector'),{subtree:true,attributes:true,attributeFilter:['hidden','data-view']});

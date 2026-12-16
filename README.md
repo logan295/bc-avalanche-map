@@ -76,7 +76,10 @@ Enable Maps JavaScript API, Weather API, Geocoding API, Places API (New), and bi
 key by API and allowed websites, including your localhost address. Browser map
 keys are public by design. Create a separate Gemini server key at
 https://aistudio.google.com/apikey. The Gemini key never goes to the browser.
-Only the route description and candidate public location names/IDs go to Gemini.
+Recognized map commands run locally. Complex planning requests send the prompt,
+planning region, activity and relevant place/stop names to the configured provider.
+The map does not attach GPS coordinates, the viewport, link tokens or a saved library.
+Anything you type into the prompt is part of the request.
 
 Secrets are read for each request. Saving a new key takes effect without a
 restart. `/api/config` reports the selected AI provider and whether its key is
@@ -120,7 +123,7 @@ been removed from the UI. All forecast, peak, recreation and station data remain
 - Search includes quick actions to create a route, add a waypoint and save a pin.
   Saved places stay in this browser. Cmd/Ctrl-K opens search.
 - Select weather history in the map toolbar, then choose a position on Google.
-- Discover lists 60 public area locators. Breckenridge starter data includes 1,381
+- Discover lists Colorado and Oregon areas with attributed photo previews for nine locations. Breckenridge starter data includes 1,381
   community-mapped features. Load details fetches the current area. Official
   Breckenridge and Copper trail-map pages are linked from their area details.
 
@@ -212,6 +215,55 @@ entries. A cache-write failure does not discard valid live source data. API erro
 never return local cache paths. Public agencies can still return incomplete or
 unavailable coverage; the app does not interpret missing data as safe or accessible.
 
+## Activities, destinations and shared maps
+
+In Layers, open the activity selector and choose Explore, Backcountry, OHV,
+Hike & Camp, Mountain Bike, Climb, Water or History. Quick shows the relevant
+switches. The full catalog and Quick control the same inputs. Each activity
+remembers its own settings in this browser. The legend prioritizes that activity's
+symbols, while On map follows rendered objects. The routing activity remains
+independent once a draft has stops.
+
+Search remembers the six most recent queries used to select a result and up to
+20 recently viewed places. Focus an empty field to reopen them. Clear history
+preserves saved destinations and routes. Discover photos load on demand from
+Wikimedia Commons. Source, author and license are in `static/data/area-previews.json`.
+
+Open Saved → Shared maps to name a board or return to one of the last 12 boards
+on this browser. Add a destination from your saved points or the current map center
+and optionally leave a note. Copy invite link gives anyone with the link edit access
+to the board, including removal of other people's pins. Display names are unverified.
+Leaving stops synchronization. A recent board link remains on this browser.
+The board supports 100 pins and polls every seven seconds while visible.
+Personal libraries, routes, search history and camera movement stay separate.
+
+The server stores a hash of the random edit key. The key travels in the link
+fragment and same-origin POST body. Use HTTPS on a shared host. A local server
+persists boards in `data/shared-maps.sqlite3`. A localhost invite works only on
+that machine. For Vercel set both `UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` in the server environment. The REST backend uses
+Redis GET and EVAL for concurrent updates. Missing hosted storage disables
+sharing. For a public deployment, rate-limit board creation at the hosting edge.
+Boards have no user accounts, link revocation or automatic expiration.
+
+### Reference layers
+
+- Refresh the Colorado and Oregon directory with `python3 scripts/import_dispersed.py`.
+  The [Forest Service activities layer](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationAreaActivities_01/MapServer/0)
+  lists dispersed camping by recreation area. The 122 points indicate records to
+  research. They don't establish exact campsites, permitted boundaries or current access.
+- History → Browse historical records searches by year, name or topic.
+  `python3 scripts/import_history.py` requires PyMuPDF for the offline import.
+  It extracts 1,110 georeferenced rows from the alphabetical table in the
+  [DOE historical archive](https://www.govinfo.gov/content/pkg/GOVPUB-E11-PURL-gpo82304/pdf/GOVPUB-E11-PURL-gpo82304.pdf).
+  Missing coordinates and rows marked zero yield are omitted. Dates use GMT.
+  Rounded coordinates may coincide and record counts differ from unique locations.
+  The same file includes two manually sourced regional flight-history references
+  from [NPS](https://www.nps.gov/articles/white-sands-v2-launching-site.htm)
+  and [NASA](https://www.nasa.gov/history/75-years-ago-first-launch-of-a-two-stage-rocket/)
+  and a county-level [New Mexico DOJ announcement](https://nmdoj.gov/press-release/statement-from-the-new-mexico-department-of-justice-regarding-zorro-ranch/).
+  These are historical references only. The archive loads on first use.
+
 ## Route builder and limits
 
 Ask for a hike near a town, describe a start and destination, or select waypoints
@@ -220,7 +272,12 @@ fallback, locates the area. Public trails load before local graph routing. The
 progress display follows these real stages. Hike discovery offers mapped out-and-back
 options and identifies whether a parking/access point is mapped. Explicit routes
 resolve grounded public endpoints. AI never supplies trail geometry or a safety
-assessment. A new request clears the previous route so failures cannot show stale results.
+assessment. The planner checks connections before replacing the draft. Choose
+among up to three named out-and-back previews with mapped distances and access
+offsets. The browser worker checks each explicit leg using one shared graph.
+Try “Find a hike under 3 miles near Breckenridge”, “Reverse my route”, “Make it
+an out and back” or “Find dispersed camping near Bend”. Undo and redo restore
+stop edits. Rebuild to refresh the route after an edit.
 
 Selecting a trail isolates its source geometry in cyan. Plan this trail uses that
 mapped section directly. Building a route dims other trails and animates the route
@@ -230,7 +287,7 @@ photos/reviews are optional, attributed and never generated; access errors are
 shown without blocking route creation.
 
 The local graph follows mapped source geometry and shared OSM node IDs. It rejects
-private/foot-prohibited access, disconnected paths, and endpoints more than 100 m
+private access, activity-ineligible paths, disconnected paths and endpoints more than 100 m
 from the eligible network. It does not join crossing lines without a shared node.
 Use the sourced ski-line selector to add a descent. Unconnected leg gaps are
 reported and omitted from the geometry. Export GPX preserves separate legs.
@@ -372,15 +429,30 @@ source regional polygons and independent slope-angle shading remain available.
 
 ## Widgets, saved planning and loading
 
-Widgets use a charcoal theme with 14 px body text and 20 px titles/key values.
-The inspector is bounded to 336 px on desktop and shrinks on small phones; its
-header and applicable action footer stay fixed. Short task views and measured Previous/Next
-pages replace long scrolling lists, with all items retained. Weather
-has its own content without the Details action footer. The compact Map key shows
-mounted overlays intersecting the current view; it does not enable or fetch layers.
-On phones, the key and inspector share the available map space without overlapping.
-Original SVG category badges live in `static/icons/categories`; they do not reuse
-GTA artwork. Their category colors are separate from difficulty and hazard scales.
+Open **Layers** and choose **Trails**, **Places** or **Settings**. Scroll within each list.
+The default shows core trails, ski lines and regional forecast colors at 15% opacity.
+Extra agency networks, peak markers and slope shading start off. **Reset** restores
+that view and clears the trail shortcut. **All** enables every trail line source.
+The Hiking, MTB and OHV shortcuts isolate trail lines.
+Hiking and MTB include shared paths where the source records the selected use. Colorado
+COTREX lines need an explicit positive use tag in those views. OHV shows Forest Service
+motor vehicle designations. Verify access, vehicle classes and seasonal restrictions
+with the agency. The shortcuts leave forecast, weather, land and point switches alone.
+
+In **Places**, select the number by a water layer to browse by distance from the map center.
+The bundled [water snapshot](static/data/water.geojson) contains selected locations from
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL and
+[Guffey Gorge](https://en.wikipedia.org/wiki/Guffey_Gorge_(Colorado)). Each record links
+to its source. Coverage is partial. Area pins can represent polygon centers.
+These records do not verify access, current conditions or suitability for swimming.
+
+Open **Legend** or press **?** to see all icons and ski grades. **On map** lists mounted
+overlays in the current view. Trail selections keep their line color and gain a white
+border. Mapped facts appear first. Weather, photos and researched reports load on request.
+On phones, the trail card sits at the bottom and Google 3D defaults to performance mode.
+The quality preference under Settings persists locally.
+Original SVG category badges live in `static/icons/categories`. Category colors remain
+separate from difficulty and hazard scales.
 
 Saved in the left navigation holds existing saved places and a route library.
 Built routes save waypoints, source features, separate geometry legs and an available
@@ -393,7 +465,7 @@ records are preserved. Browser-local saves do not sync between devices or profil
 Layer work reports fetching, preparation and native drawing phases. Network work
 is indeterminate; drawing bars use completed/total counts. Superseded jobs cancel,
 unchanged ownership views reuse data. Only active work shows a small dismissible HUD;
-source failures appear on demand in Layers → Layer status, without raw provider errors.
+source failures appear on demand in Layers → Settings → Layer status, without raw provider errors.
 Ownership uses a bounded same-origin BLM gateway and a worker that clips polygons
 and true source boundaries while preserving holes. BLM-only fill has independent
 color and opacity controls. In a measured Little Glass Butte view, 98,720 source
@@ -529,7 +601,7 @@ The original `<img>` template path used intrinsic image dimensions in Google 3D,
 so setting an image width did not reliably produce the requested display size.
 The current path uses the SDK's native vector-capable marker elements where
 available, with a bounded GPU-vector fallback. It avoids enlarging raster textures
-on Retina screens. `scripts/build_native_map_symbols.py` rebuilds all 15 symbols;
+on Retina screens. `scripts/build_native_map_symbols.py` rebuilds all 21 symbols and the color registry. The
 optional `scripts/export_map_icons.cjs` creates comparison PNGs with resvg as a
 build-only tool. No rasterizer dependency is required to run the application.
 
@@ -541,7 +613,11 @@ precedence over restoring an older saved camera.
 
 ### Zoom grouping and retained layer views
 
-Map icons group by projected screen distance, including camera tilt and heading. Counts include the source points and trail badges represented by that group. Tap a count to zoom in; groups split into the existing sharp 24 px symbols. Peak groups now represent all source peaks in the view instead of silently thinning them. The icon master switch and grouping do not remove trail geometry. Overlay point markers are created only when needed as individual symbols, so a regional view does not allocate thousands of hidden peak markers.
+Hiking, bike trails, roads and tracks, campsites, and climbing have independent switches. Rounded square badges identify trail and activity layers. Round badges identify places and conditions. Each trail layer uses its own color, with ski runs retaining the source difficulty palette. Avalanche colors are independent. The layer picker, map key and markers share the same artwork. The map draws full trail lines even where badges are grouped or hidden.
+
+The original vector paths and category colors are in `scripts/build_native_map_symbols.py`. Run `python3 scripts/build_native_map_symbols.py` after editing the artwork. The generator writes both SVG sizes, the manifest and the browser registry. The SVG roots block inherited toolbar strokes. Once placed, vector badges align to device pixels without moving their geographic coordinates.
+
+Map icons group by projected screen distance, including camera tilt and heading. The badge shows the most common category. Counts include the source points and trail badges represented by that group. Tap a count to zoom in; groups split into the existing sharp 24 px symbols. Peak groups now represent all source peaks in the view instead of silently thinning them. The icon master switch and grouping do not remove trail geometry. Overlay point markers are created only when needed as individual symbols, so a regional view does not allocate thousands of hidden peak markers.
 
 Public routes and coarse contours now remain available at regional zoom, with detailed contours selected closer in. Colorado trails and county layers also support wider overview requests; county overview records are spatially distributed rather than concentrated in the center. Imported source geometry and route topology remain unchanged. Finite source and display budgets still apply at broad scales, with reduced detail reported inline. Source outages cannot be made instantaneous.
 

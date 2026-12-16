@@ -192,12 +192,12 @@ _TOOL_PROPERTIES = {
     'waypoint_queries': {'type':'array','items':{'type':'string'},'maxItems':64},
     'overnight_queries': {'type':'array','items':{'type':'string'},'maxItems':30},
     'activity': {'type':'string','enum':['all','hike','ski','bike','backpack','offroad']},
-    'category': {'type':'string','enum':['all','resort','trail','parking','trailhead','peak','camp','surf']},
-    'route_action': {'type':'string','enum':['new','add_stop','replace_finish','return_to_start']},
+    'category': {'type':'string','enum':['all','resort','trail','parking','trailhead','peak','camp','dispersed','surf']},
+    'route_action': {'type':'string','enum':['new','add_stop','replace_finish','return_to_start','reverse','out_and_back']},
     'days': {'type':['integer','null']},
     'distance_miles': {'type':['number','null']},
     'layer_actions': {'type':'array','maxItems':16,'items':{'type':'object','properties':{
-        'id':{'type':'string','enum':['runsOn','toursOn','liftsOn','trailsOn','parkingOn','trailheadsOn','destinationsOn','peaksOn','forecastOn','public-contours','public-trails','public-roads','public-mvum','public-blm','blmShadeOn']},
+        'id':{'type':'string','enum':['runsOn','toursOn','liftsOn','trailsOn','bikeTrailsOn','tracksOn','dispersedOn','slopeAngleOn','campOn','climbOn','parkingOn','trailheadsOn','destinationsOn','peaksOn','forecastOn','public-contours','public-trails','public-roads','public-mvum','public-blm','blmShadeOn']},
         'enabled':{'type':'boolean'}},'required':['id','enabled'],'additionalProperties':False}},
     'camera_action': {'type':'string','enum':['none','zoom_in','zoom_out','north','terrain','flat','fit_route','hide_widgets']},
     'clarification': {'type':'string'}
@@ -212,6 +212,7 @@ def understand_tools(payload,secrets):
     # Names only: never forward selected coordinates, GPS, map bounds or private saved objects.
     raw=payload.get('context',{});context={}
     if isinstance(raw,dict):
+        if raw.get('activity') in _TOOL_PROPERTIES['activity']['enum']:context['activity']=raw['activity']
         for field in ('selected_name','start_name','end_name'):
             if isinstance(raw.get(field),str):context[field]=raw[field][:200]
         if isinstance(raw.get('stop_names'),list):context['stop_names']=[v[:200] for v in raw['stop_names'][:64] if isinstance(v,str)]
@@ -225,6 +226,10 @@ def understand_tools(payload,secrets):
         'Search finds existing places; navigate moves to a named place. Discover suggests a connected sourced activity route. '
         'Route supports up to 64 explicitly requested intermediate stops in travel order. Backpacking uses backpack activity. '
         'Use days only when requested, and overnight_queries only for explicitly named camps/huts. Include these same named overnight stops in waypoint_queries in travel order. Never invent legal campsites. '
+        'Use activity all to keep the current route activity unless the user specifies a sport. '
+        'To retrace intermediate stops use out_and_back. To swap the order use reverse. These actions need no queries when context contains both stops. '
+        'For dispersed camping use search category dispersed or layer dispersedOn. These are area references only. '
+        'Return an empty clarification if ready. Any clarification pauses execution. '
         'Resolve follow-up add/continue/return commands with route_action, keeping prior stops. '
         'Use here/selected/start/finish as query references when requested; app resolves these locally. '
         'Use only allowlisted layer IDs and camera actions. Empty unused arrays, null unused queries, camera_action none. '
