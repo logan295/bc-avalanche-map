@@ -32,22 +32,30 @@ class ProviderError(RuntimeError):
         self.status, self.code = status, code
 
 
+GATEWAY_MODEL = 'google/gemini-2.5-flash-lite'
+
+
 def configuration(secrets):
     """Public status only. A configured Gemini key takes precedence over OpenAI."""
-    provider = 'gemini' if secrets.get('GEMINI_API_KEY') else 'openai' if secrets.get('OPENAI_API_KEY') else None
+    gateway = bool(secrets.get('AI_GATEWAY_TOKEN'))
+    provider = 'gemini' if gateway or secrets.get('GEMINI_API_KEY') else 'openai' if secrets.get('OPENAI_API_KEY') else None
     return {'ai_enabled': bool(provider), 'ai_provider': provider,
             'ai_provider_name': {'gemini': 'Gemini', 'openai': 'OpenAI'}.get(provider, 'AI'),
             'ai_providers': {
-                'gemini': {'configured': bool(secrets.get('GEMINI_API_KEY')), 'model': secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen'},
+                'gemini': {'configured': provider == 'gemini', 'model': GATEWAY_MODEL if gateway else secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen'},
                 'openai': {'configured': bool(secrets.get('OPENAI_API_KEY')), 'model': secrets.get('OPENAI_MODEL') or 'gpt-4.1-mini'},
             }}
 
 
 def _request(provider, key, body):
-    gemini = provider == 'gemini'
+    gateway = provider == 'gateway'
+    gemini = provider in ('gemini', 'gateway')
     label = 'Gemini' if gemini else 'OpenAI'
     headers = {'Content-Type': 'application/json'}
-    if gemini:
+    if gateway:
+        url = 'https://ai-gateway.vercel.sh/v1/chat/completions'
+        headers['Authorization'] = 'Bearer ' + key
+    elif gemini:
         url = 'https://generativelanguage.googleapis.com/v1beta/interactions'
         headers.update({'x-goog-api-key': key, 'Api-Revision': '2026-05-20'})
     else:
@@ -63,6 +71,10 @@ def _request(provider, key, body):
         except Exception:
             err = {}
         # Never relay provider messages: they may include request details or credentials.
+        if gateway:
+            if e.code in (402, 429):
+                raise ProviderError('Gemini gateway credits or rate limit reached. Manual waypoints still work.', e.code, 'gateway_limit') from e
+            raise ProviderError('Gemini gateway unavailable. Retry shortly or use manual waypoints.', 503, 'gateway_unavailable') from e
         code = err.get('status') if gemini else err.get('code')
         if gemini and (e.code == 402 or err.get('code') == 'payment_required'):
             raise ProviderError('Gemini prepaid credits are exhausted. Add credits to this project in Google AI Studio, then retry. Manual waypoints still work.', 402, 'gemini_credit_balance_exhausted') from e
@@ -123,7 +135,15 @@ def interpret(payload, secrets):
 def _generate(input_text, schema, instructions, secrets):
     provider = configuration(secrets)['ai_provider']
     if not provider:raise LookupError('Add GEMINI_API_KEY to secrets.env to use AI planning.')
-    if provider == 'gemini':
+    if secrets.get('AI_GATEWAY_TOKEN'):
+        body = {'model': GATEWAY_MODEL, 'max_tokens': 4096, 'temperature': 0,
+                'messages': [{'role': 'system', 'content': instructions},
+                             {'role': 'user', 'content': input_text}],
+                'response_format': {'type': 'json_schema', 'json_schema': {
+                    'name': 'map_result', 'strict': True, 'schema': schema}}}
+        data = _request('gateway', secrets['AI_GATEWAY_TOKEN'], body)
+        texts = [choice.get('message', {}).get('content') for choice in data.get('choices', [])[:1]]
+    elif provider == 'gemini':
         body = {'model': secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen', 'store': False,
                 'system_instruction': instructions, 'input': input_text,
                 'generation_config': {'max_output_tokens': 4096},
@@ -197,7 +217,7 @@ _TOOL_PROPERTIES = {
     'days': {'type':['integer','null']},
     'distance_miles': {'type':['number','null']},
     'layer_actions': {'type':'array','maxItems':16,'items':{'type':'object','properties':{
-        'id':{'type':'string','enum':['runsOn','toursOn','liftsOn','trailsOn','bikeTrailsOn','tracksOn','dispersedOn','slopeAngleOn','campOn','climbOn','parkingOn','trailheadsOn','destinationsOn','peaksOn','forecastOn','public-contours','public-trails','public-roads','public-mvum','public-blm','blmShadeOn']},
+        'id':{'type':'string','enum':['runsOn','toursOn','liftsOn','trailsOn','bikeTrailsOn','tracksOn','dispersedOn','surfOn','swellOn','slopeAngleOn','campOn','climbOn','parkingOn','trailheadsOn','destinationsOn','peaksOn','forecastOn','public-contours','public-trails','public-roads','public-mvum','public-blm','blmShadeOn']},
         'enabled':{'type':'boolean'}},'required':['id','enabled'],'additionalProperties':False}},
     'camera_action': {'type':'string','enum':['none','zoom_in','zoom_out','north','terrain','flat','fit_route','hide_widgets']},
     'clarification': {'type':'string'}
@@ -228,6 +248,7 @@ def understand_tools(payload,secrets):
         'Use days only when requested, and overnight_queries only for explicitly named camps/huts. Include these same named overnight stops in waypoint_queries in travel order. Never invent legal campsites. '
         'Use activity all to keep the current route activity unless the user specifies a sport. '
         'To retrace intermediate stops use out_and_back. To swap the order use reverse. These actions need no queries when context contains both stops. '
+        'For Oregon swell direction use layers mode with swellOn. Surf locations use surfOn or search category surf. Never predict conditions. '
         'For dispersed camping use search category dispersed or layer dispersedOn. These are area references only. '
         'Return an empty clarification if ready. Any clarification pauses execution. '
         'Resolve follow-up add/continue/return commands with route_action, keeping prior stops. '

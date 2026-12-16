@@ -6,6 +6,10 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from contextlib import closing
 
@@ -85,14 +89,70 @@ def remote(key, data, url, token):
     raise RuntimeError('The map is busy. Retry your edit.')
 
 
+def blob(key, data, token):
+    """Private Blob REST v13. Read from origin and require a matching ETag on every edit."""
+    parts = token.split('_')
+    if len(parts) < 5 or not re.fullmatch('[a-zA-Z0-9]+', parts[3]):
+        raise LookupError('Shared map storage unavailable.')
+    path = 'boards/' + key.split(':')[-1] + '.json'
+    origin = f'https://{parts[3].lower()}.private.blob.vercel-storage.com/{path}?cache=0'
+    auth = {'Authorization': 'Bearer ' + token}
+    create = data['action'] == 'create'
+    for attempt in range(5):
+        try:
+            headers = {**auth, 'x-api-version': '13', 'x-vercel-blob-access': 'private',
+                       'x-content-type': 'application/json', 'x-add-random-suffix': '0',
+                       'x-allow-overwrite': '0' if create else '1'}
+            prior = None
+            if not create:
+                with urllib.request.urlopen(urllib.request.Request(origin, headers=auth), timeout=5) as res:
+                    prior = json.load(res)
+                    headers['x-if-match'] = res.headers['ETag']
+                if not headers['x-if-match']:
+                    raise LookupError('Missing shared map version.')
+            board = update(data, prior)
+            if data['action'] == 'read':
+                return board
+            url = 'https://vercel.com/api/blob/?' + urllib.parse.urlencode({'pathname':path})
+            req = urllib.request.Request(url, headers=headers, method='PUT', data=json.dumps(board).encode())
+            with urllib.request.urlopen(req, timeout=5) as res:
+                if json.load(res).get('pathname') == path:
+                    return board
+                raise LookupError('Could not verify map update.')
+        except urllib.error.HTTPError as error:
+            if error.code == 404 and error.geturl() == origin:
+                raise ValueError('Map unavailable. Check the invite link.') from error
+            if error.code == 412 and not create:
+                time.sleep(.05 * (attempt+1))
+                continue
+            raise LookupError('Shared map storage unavailable.') from error
+        except (OSError, json.JSONDecodeError) as error:
+            raise LookupError('Shared map storage unavailable.') from error
+    raise RuntimeError('The map is busy. Retry your edit.')
+
+
 def enabled():
     url = os.environ.get('UPSTASH_REDIS_REST_URL', '')
     secret = os.environ.get('UPSTASH_REDIS_REST_TOKEN')
-    return bool(url.startswith('https://') and secret) or not (os.environ.get('VERCEL') or url or secret)
+    if url or secret:
+        return bool(url.startswith('https://') and secret)
+    return bool(os.environ.get('BLOB_READ_WRITE_TOKEN')) or not os.environ.get('VERCEL')
+
+
+_creates = []
+_create_lock = threading.Lock()
 
 
 def handle(data):
     create = data.get('action') == 'create'
+    if create and os.environ.get('VERCEL'):
+        field(data, 'name', 80)
+        with _create_lock:
+            now = time.monotonic()
+            _creates[:] = [t for t in _creates if now-t < 60]
+            if len(_creates) >= 12:
+                raise RuntimeError('Shared map creation is busy. Try again in a minute.')
+            _creates.append(now)
     token = secrets.token_urlsafe(32) if create else data.get('token')
     if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}', token) or 'action' not in data:
         raise ValueError('Invalid invite.')
@@ -101,6 +161,8 @@ def handle(data):
     secret = os.environ.get('UPSTASH_REDIS_REST_TOKEN')
     if url.startswith('https://') and secret:
         board = remote(key, data, url, secret)
+    elif not (url or secret) and os.environ.get('BLOB_READ_WRITE_TOKEN'):
+        board = blob(key, data, os.environ['BLOB_READ_WRITE_TOKEN'])
     elif os.environ.get('VERCEL') or url or secret:
         raise LookupError('Configure shared storage before hosting collaborative maps.')
     else:

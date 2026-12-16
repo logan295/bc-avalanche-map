@@ -54,7 +54,10 @@ function initSharedMaps({getScene,getSaved,syncScene,point}){
       if(active!==token)return;
       if(!r.ok)throw new Error(result.error||'Map unavailable.');
       const opening=!poll&&(action==='create'||action==='read');
-      if(!opening&&(!result.pins||result.revision<=board.revision))return;
+      if(!opening&&(!result.pins||result.revision<=board.revision)){
+        if(status.textContent.startsWith('Offline')||!poll)status.textContent='Synced';
+        return;
+      }
       token=result.token||key;board=result;
       pins=result.pins.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:p.coord},properties:{category:'shared',id:'shared-'+p.id,name:p.name}}));
       if(opening){

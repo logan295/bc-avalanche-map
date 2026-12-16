@@ -23,11 +23,11 @@ const MapModes=(()=>{
       on:['nuclearOn','flightHistoryOn','investigationOn'],groups:{'Historical records':['nuclearOn','flightHistoryOn','investigationOn'],'Orientation':['public-contours','peaksOn']}},
     water:{name:'Water',color:'#55e5ff',activity:'hike',caption:'Surf & swimming',icon:'<path d="M2 15c6 0 6-11 14-10 3 0 5 2 6 5-7-5-11 5-4 5M2 19q3-3 6 0t6 0 6 0"/>',
       on:['waterfallsOn','swimOn','hotSpringsOn','surfOn','parkingOn'],
-      groups:{'On the water':['surfOn','swimOn','waterfallsOn','hotSpringsOn'],'Shore access':['parkingOn','trailsOn','trailheadsOn','dispersedOn','campOn'],'Conditions':['wxOn','forecastOn']}}
+      groups:{'On the water':['surfOn','swimOn','waterfallsOn','hotSpringsOn'],'Shore access':['parkingOn','trailsOn','trailheadsOn','dispersedOn','campOn'],'Conditions':['swellOn','wxOn','forecastOn']}}
   };
-  const roles={trailsOn:'hiking',bikeTrailsOn:'bike',tracksOn:'tracks',runsOn:'ski',toursOn:'backcountry',liftsOn:'lift',dispersedOn:'dispersed',nuclearOn:'nuclear',flightHistoryOn:'flightHistory',investigationOn:'investigation',campOn:'backpacking',climbOn:'climb',surfOn:'surf',waterfallsOn:'waterfall',hotSpringsOn:'hotSpring',swimOn:'swimming',trailheadsOn:'trailhead',parkingOn:'parking',destinationsOn:'place',peaksOn:'peak',snotelOn:'snow',wxOn:'weather',cpwOn:'cpw','public-mvum':'mvum','public-roads':'roads','public-trails':'trails','public-blm':'blm'};
+  const roles={trailsOn:'hiking',bikeTrailsOn:'bike',tracksOn:'tracks',runsOn:'ski',toursOn:'backcountry',liftsOn:'lift',dispersedOn:'dispersed',nuclearOn:'nuclear',flightHistoryOn:'flightHistory',investigationOn:'investigation',campOn:'backpacking',climbOn:'climb',surfOn:'surf',swellOn:'surf',waterfallsOn:'waterfall',hotSpringsOn:'hotSpring',swimOn:'swimming',trailheadsOn:'trailhead',parkingOn:'parking',destinationsOn:'place',peaksOn:'peak',snotelOn:'snow',wxOn:'weather',cpwOn:'cpw','public-mvum':'mvum','public-roads':'roads','public-trails':'trails','public-blm':'blm'};
   const ids=[...Object.keys(roles),'cpwWinterOnly','public-contours','forecastOn','slopeAngleOn','slopeOn','publicLandOn','privateLandOn','blmShadeOn','countyZoningOn','countyTaxlotsOn'];
-  const hints={dispersedOn:'USFS area references · CO & OR',nuclearOn:'DOE archive · 1945–1992',flightHistoryOn:'White Sands & Cape Canaveral',investigationOn:'Agency statements · county level','public-mvum':'Forest Service vehicle designations',forecastOn:'Regional danger ratings',campOn:'Mapped sites and huts'};
+  const hints={swellOn:'Arrows show travel · Tap for height & period',dispersedOn:'USFS area references · CO & OR',nuclearOn:'DOE archive · 1945–1992',flightHistoryOn:'White Sands & Cape Canaveral',investigationOn:'Agency statements · county level','public-mvum':'Forest Service vehicle designations',forecastOn:'Regional danger ratings',campOn:'Mapped sites and huts'};
   const labels={peaksOn:'Peaks',cpwOn:'Colorado trails',forecastOn:'Avalanche forecast',slopeAngleOn:'Slope angle','public-contours':'Topo contours',snotelOn:'Snow depth',wxOn:'Weather stations',publicLandOn:'Public boundaries',privateLandOn:'Private or unknown land',blmShadeOn:'BLM land'};
   const key='bc-map-modes-v1';
   let current='explore';
@@ -75,6 +75,10 @@ const MapModes=(()=>{
           b.append(copy,document.createElement('i'));
           b.onclick=()=>$(id).click();focus.append(b);
         }
+      }
+      if(current==='water'){
+        const coast=document.createElement('button');coast.textContent='View Oregon swell map →';
+        coast.onclick=()=>document.dispatchEvent(new Event('show-swell'));focus.append(coast);
       }
       if(current==='history'){
         const browse=document.createElement('button');browse.textContent='Browse historical records →';

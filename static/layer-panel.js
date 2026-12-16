@@ -44,7 +44,7 @@ function initLayerPanel(root){
   add(trails,'Trail lines',['trailsOn','bikeTrailsOn','public-mvum','tracksOn','public-trails','public-roads','public-blm']);
   trails.append($('cpwLayerControls'),$('publicLayerStatus'));
   add(trails,'Ski areas',['runsOn','toursOn','liftsOn']);
-  add(places,'Water',['waterfallsOn','swimOn','hotSpringsOn','surfOn']);
+  add(places,'Water',['waterfallsOn','swimOn','hotSpringsOn','surfOn','swellOn']);
   add(places,'Outdoors',['dispersedOn','campOn','climbOn','trailheadsOn','parkingOn','destinationsOn','peaksOn']);
   add(places,'History & records',['nuclearOn','flightHistoryOn','investigationOn']);
   add(places,'Display',['iconsOn']);

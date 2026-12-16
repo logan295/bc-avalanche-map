@@ -381,6 +381,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
   });
   let peaks=[];window.bcPeaksData.then(fc=>{peaks=fc.features.map((f,i)=>({...f,properties:{...f.properties,id:'peak-'+i,category:'peak',source:'OpenStreetMap contributors',source_url:'https://www.openstreetmap.org/'}}));}).catch(()=>{});
   window.bcSearchPlaces=q=>[...refs.camp,...areas.features,...surfSpots.features,...waterSpots.features,...network.features,...(getForecast()?.features||[]).map((f,i)=>({...f,properties:{...f.properties,id:'zone-'+i,category:'zone'}}))].filter(f=>f.properties.name.toLowerCase().includes(q)&&!f.properties.name.startsWith('Unnamed')).slice(0,12).map(f=>({name:f.properties.name,feature:f,subtitle:category(f.properties),onSelect:()=>{if(f.properties.category==='zone')document.dispatchEvent(new CustomEvent('open-zone',{detail:f.properties}));else showFeature(f,true);}}));
+  SwellMap.init({getScene,notify});
   if(typeof SurfForecast!=='undefined')SurfForecast.initDirectory({onSelect:f=>showFeature(f,true),onChange:syncScene}).then(fc=>{surfSpots=fc;syncScene();}).catch(()=>{});
   document.addEventListener('open-researched-place',({detail:f})=>{const local=[...areas.features,...surfSpots.features,...waterSpots.features,...network.features,...peaks].find(x=>x.properties.id===f.properties.id||x.properties.name===f.properties.name&&RouteEngine.meters(point(x),point(f))<100);const agency=window.bcSearchAgencyPlaces?.(f.properties.name).find(x=>x.feature?.properties?.id===f.properties.id);if(agency?.onSelect)agency.onSelect();else showFeature(local||f,true);});
   document.addEventListener('surf-coast-view',({detail:coords})=>{const scene=getScene();if(scene)scene.fitCoordinates(coords);else map.fitBounds(new MapBounds(coords),{padding:80});});
@@ -470,7 +471,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     render();planUI?.results();getScene()?.fitCoordinates?.(options.slice(0,6).map(x=>point(x.feature)));
   }
   async function executeMapCommand(intent,run,signal){
-    if(intent.mode==='layers'){for(const action of intent.layer_actions||[]){const el=$(action.id);if(el?.type==='checkbox'){el.checked=action.enabled;el.dispatchEvent(new Event('change',{bubbles:true}));}}planProgress(5,'Layers updated','Your map now uses the requested layers.','complete');return true;}
+    if(intent.mode==='layers'){for(const action of intent.layer_actions||[]){const el=$(action.id);if(el?.type==='checkbox'){el.checked=action.enabled;el.dispatchEvent(new Event('change',{bubbles:true}));}}if(intent.layer_actions?.some(a=>a.id==='swellOn'&&a.enabled))document.dispatchEvent(new Event('show-swell'));planProgress(5,'Layers updated','Your map now uses the requested layers.','complete');return true;}
     if(intent.mode==='camera'){const ids={zoom_in:'zoomIn',zoom_out:'zoomOut',north:'compass',terrain:'viewTerrain',flat:'viewFlat',fit_route:'fitRoute',hide_widgets:'focusMode'};$(ids[intent.camera_action])?.click();planProgress(5,'View updated','Your route draft is preserved.','complete');return true;}
     if(!['search','navigate','weather','directions','save'].includes(intent.mode))return false;
     if(!intent.area_query)throw new Error(intent.clarification||'Which place would you like to explore?');

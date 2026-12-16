@@ -48,7 +48,7 @@ If evidence is missing, omit the claim. No images, ratings or safety recommendat
 
 
 def configuration(secrets):
-    return {'place_research_enabled': bool(secrets.get('GEMINI_API_KEY') or secrets.get('OPENAI_API_KEY')),
+    return {'place_research_enabled': planner.configuration(secrets)['ai_enabled'],
             'place_research_provider': 'Public sources · '+planner.configuration(secrets)['ai_provider_name'],
             'place_research_cache_seconds': TTL}
 
@@ -147,9 +147,9 @@ def research(payload, secrets, *, enrich=False):
     if saved and (not enrich or not saved.get('enrichment_pending')):
         if saved.get('enrichment_pending'):report_store.promote(place)
         return saved
-    if not secrets.get('GEMINI_API_KEY') and not secrets.get('OPENAI_API_KEY'):
+    if not planner.configuration(secrets)['ai_enabled']:
         raise LookupError('Place research needs GEMINI_API_KEY in secrets.env. Your mapped place details remain available.')
-    model = secrets.get('PLACE_RESEARCH_MODEL') or secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen'
+    model = planner.GATEWAY_MODEL if secrets.get('AI_GATEWAY_TOKEN') else secrets.get('PLACE_RESEARCH_MODEL') or secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen'
     key = ('visitor-v2', place['name'].casefold(), tuple(round(x, 5) for x in place['coord']), place['region'],
            place['kind'], model, hashlib.sha256((secrets.get('GEMINI_API_KEY') or secrets.get('OPENAI_API_KEY','')).encode()).hexdigest())
     with _LOCK:

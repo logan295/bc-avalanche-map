@@ -1,3 +1,13 @@
 const assert=require('node:assert/strict');global.document={addEventListener(){}};global.localStorage={getItem(){return null}};
 const surf=require('../static/surf.js');const {markerRole}=require('../static/map-markers.js');
 assert.equal(markerRole({category:'surf'}),'surf');assert.equal(surf.quantity(null,'height'),'—');assert.equal(surf.quantity(NaN,'height'),'—');assert.equal(surf.quantity(0,'height'),'0.0 ft');assert.equal(surf.quantity(1,'height'),'3.3 ft');assert.equal(surf.quantity(10,'temperature'),'50°F');assert.equal(surf.quantity(8,'period'),'8.0 s');assert.equal(surf.direction(0),'N 0°');assert.equal(surf.direction(270),'W 270°');assert.equal(surf.direction(null),'—');console.log('Marine units, missing values, direction convention and surf category passed.');
+const {vector}=require('../static/swell-map.js');
+const fromWest=vector({coord:[-124,45],bearing:270,height:1.5});
+assert.ok(fromWest.path[0][0]<-124&&fromWest.path[1][0]>-124);
+const fromNorth=vector({coord:[-124,45],bearing:0,height:1});
+assert.ok(fromNorth.path[0][1]>45&&fromNorth.path[1][1]<45);
+assert.equal(surf.quantity(-0.001,'height'),'0.0 ft');
+assert.ok(surf.components({secondary_swell_wave_direction:315}).includes('NW 315°'));
+assert.deepEqual(surf.sample({wave_height:[2,0]},1),{wave_height:0});
+const commands=require('../static/map-commands.js');
+assert.deepEqual(commands.parse('Turn on swell direction').layer_actions,[{id:'swellOn',enabled:true}]);

@@ -54,3 +54,30 @@ class SharingTests(unittest.TestCase):
                     context=dict(activity='bike',token=self.token)),{}),result)
                 self.assertNotIn(self.token,generate.call_args.args[0])
                 self.assertIn('bike',generate.call_args.args[0])
+
+    def test_blob_private_read_and_conflicting_updates(self):
+        import io, json, urllib.error
+        requests=[]
+        def store(req, timeout):
+            requests.append(req)
+            self.assertNotIn(self.token,req.full_url)
+            self.assertNotIn(self.token.encode(),req.data or b'')
+            if req.get_method() == 'PUT':
+                self.assertEqual(req.get_header('X-vercel-blob-access'),'private')
+                self.assertEqual(req.get_header('X-if-match'),str(len(requests)-1))
+                if len(requests)==2:
+                    raise urllib.error.HTTPError(req.full_url,412,'Conflict',{},None)
+                path=urllib.parse.parse_qs(urllib.parse.urlparse(req.full_url).query)['pathname'][0]
+                return io.StringIO(json.dumps(dict(pathname=path)))
+            self.assertIn('.private.blob.vercel-storage.com/',req.full_url)
+            self.assertTrue(req.full_url.endswith('?cache=0'))
+            row=io.StringIO(json.dumps(dict(name='Test',revision=len(requests),
+                pins=[] if len(requests)==1 else [dict(id='other')])))
+            row.headers={'ETag':str(len(requests))}
+            return row
+        with patch.dict(os.environ,{'VERCEL':'1','BLOB_READ_WRITE_TOKEN':'vercel_blob_rw_test_example'}), patch('urllib.request.urlopen',side_effect=store):
+            self.assertTrue(shared_maps.enabled())
+            result=self.call('add',author='A',name='Mine',coord=[0,0])
+            self.assertEqual(len(result['pins']),2)
+            self.assertEqual(result['pins'][0]['id'],'other')
+            self.assertNotIn('token',result)

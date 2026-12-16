@@ -104,6 +104,8 @@ def build(place,docs,generated):
 def generate(input_text,secrets):
     import planner
     provider=planner.configuration(secrets)['ai_provider']
+    if secrets.get('AI_GATEWAY_TOKEN'):
+        return planner._generate(input_text,SCHEMA,INSTRUCTIONS,secrets)
     if provider=='gemini':
         body={'model':secrets.get('GEMINI_MODEL') or 'gemini-4-hydrogen','store':False,'system_instruction':INSTRUCTIONS,'input':input_text,'generation_config':{'max_output_tokens':4096,'thinking_level':'low'},'response_format':{'type':'text','mime_type':'application/json','schema':SCHEMA}}
         result=planner._request('gemini',secrets['GEMINI_API_KEY'],body)

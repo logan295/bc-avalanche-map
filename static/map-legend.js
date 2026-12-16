@@ -14,6 +14,10 @@ const ViewportMapKey=(()=>{
  function entries(scene,bounds,{checked=()=>true,value=()=>'',data=()=>null,role=classify}={}){
   if(!scene)return[];const out=new Map(),put=(key,label,symbol,detail='')=>out.set(key,{key,label,...symbol,detail});
   const mounted=el=>Boolean(el?.parentElement)&&!el.inert&&el.dataset?.obscured===undefined,overlay=name=>(scene.overlays?.get(name)||[]).some(mounted);
+  for(const {el,coord:[x,y],label,color} of scene.swellArrows||[]){
+   if(mounted(el)&&x>=bounds.w&&x<=bounds.e&&y>=bounds.s&&y<=bounds.n)
+    put('swell-'+color,'Swell · '+label,{color,line:true},'Arrows show travel. Tap for Open-Meteo height, period and source bearing.');
+  }
   for(const {marker}of scene.iconClusters?.values()||[])if(mounted(marker))put('clusters','Grouped places',{cluster:marker.dataset.dominantRole,count:Number(marker.dataset.iconCluster)},'The icon shows the most common category. The number counts all nearby places and trail badges. Tap to zoom in.');
   for(const record of scene.recreationRecords?.values()||[]){
    const f=record.feature,p=f.properties||{},g=f.geometry;if(!intersects(f,bounds))continue;
@@ -87,7 +91,7 @@ function initMapKey({map,getScene}){
  document.addEventListener('inspector-view-changed',({detail})=>{if(detail&&!card.hidden)$('closeMapKey').click();});
  const button=document.createElement('button');button.id='openMapKey';button.type='button';button.className='text-button';button.textContent='Legend';button.setAttribute('aria-controls','mapKeyWidget');button.onclick=open;$('resetLayers').before(button);
  const control=document.createElement('button');control.type='button';control.className='map-key-control';control.textContent='Legend';control.setAttribute('aria-controls','mapKeyWidget');control.onclick=open;document.querySelector('.map-tool-actions')?.append(control);
- map.on('moveend',schedule);map.on('sourcechange',schedule);document.addEventListener('change',schedule);document.addEventListener('input',schedule);document.addEventListener('forecast-updated',schedule);document.addEventListener('renderer-changed',schedule);
+ document.addEventListener('swell-change',schedule);map.on('moveend',schedule);map.on('sourcechange',schedule);document.addEventListener('change',schedule);document.addEventListener('input',schedule);document.addEventListener('forecast-updated',schedule);document.addEventListener('renderer-changed',schedule);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden){card.hidden=true;observer?.disconnect();observedScene=null;}if(e.key==='?'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();open();}});
 }
 if(typeof module!=='undefined')module.exports=ViewportMapKey;

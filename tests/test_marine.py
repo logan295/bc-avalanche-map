@@ -32,3 +32,23 @@ class MarineTests(unittest.TestCase):
         data={'latitude':45.79,'longitude':-123.95,'hourly':{'time':[1]},'current_units':{'wave_height':'ft'}}
         with patch('urllib.request.urlopen',side_effect=lambda *a,**k:io.StringIO(json.dumps(data))),self.assertRaises(RuntimeError):marine.forecast('surf-or-oswald-west-state-park')
         self.assertFalse(marine._CACHE)
+
+    def test_coast_uses_model_cells_and_excludes_missing_bearings(self):
+        data=dict(latitude=45.82,longitude=-124.24,
+                  current_units=dict(zip(marine.SWELL.split(','),['m','°','s'])),
+                  current=dict(time=1797242400,swell_wave_direction=0,swell_wave_height=1.5,swell_wave_period=12))
+        missing=dict(data, latitude=43.9, current=dict(data['current'],swell_wave_direction=None))
+        with patch('urllib.request.urlopen',return_value=io.StringIO(json.dumps([data,data,missing]))) as get:
+            coast=marine.coastal_swell()
+            self.assertEqual(marine.coastal_swell(),coast)
+            get.assert_called_once()
+            self.assertEqual(coast['cells'],[dict(coord=[-124.24,45.82],height=1.5,period=12,bearing=0,time=1797242400)])
+
+    def test_marine_optional_wind_failure_and_secondary_swell(self):
+        def response(request, timeout):
+            if 'marine-api.' not in request.full_url:raise TimeoutError()
+            self.assertIn('secondary_swell_wave_direction',request.full_url)
+            self.assertIn('forecast_days=7',request.full_url)
+            return io.StringIO(json.dumps(dict(latitude=44,longitude=-124,hourly=dict(time=[1]))))
+        with patch('urllib.request.urlopen',side_effect=response):
+            self.assertIsNone(marine.forecast('surf-or-oswald-west-state-park')['wind'])

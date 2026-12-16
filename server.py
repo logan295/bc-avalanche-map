@@ -533,7 +533,7 @@ class Handler(SimpleHTTPRequestHandler):
         # Only successful public GETs may be shared. Forecasts have no stale window;
         # imported geometry is fixed for the lifetime of this deployment.
         immutable = {'/api/colorado-trails', '/api/colorado-trails/status', '/api/county-layers', '/api/county-layers/status', '/api/surf-spots'}
-        ttl = 86400 if path in immutable else 30 if path == '/api/forecast' else 0
+        ttl = 86400 if path in immutable else 30 if path == '/api/forecast' else 300 if path in ('/api/marine', '/api/swell') else 0
         if getattr(self, 'command', None) == 'GET' and getattr(self, '_response_status', None) == 200 and ttl:
             self.send_header('Vercel-CDN-Cache-Control', 'public, max-age=' + str(ttl))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -614,6 +614,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": f"Unexpected error fetching NOAA data: {e}"}, 502)
         return self._json(result)
 
+    def _ai_config(self):
+        config = load_secrets()
+        # Vercel injects a fresh project token per invocation. Never persist it.
+        if os.environ.get('VERCEL_ENV') == 'production':
+            token = self.headers.get('x-vercel-oidc-token') or os.environ.get('VERCEL_OIDC_TOKEN')
+            if token:
+                config['AI_GATEWAY_TOKEN'] = token
+        return config
+
     def do_POST(self):
         path = urlparse(self.path).path
         if path not in ("/api/shared-map", "/api/route-intent", "/api/place-report", "/api/place-photos", "/api/place-links", "/api/reports/control"):
@@ -634,10 +643,10 @@ class Handler(SimpleHTTPRequestHandler):
             if path == '/api/place-links':
                 return self._json(place_research.visitor_links(payload, load_secrets()))
             if path == '/api/place-report':
-                return self._json(place_research.research(payload, load_secrets()))
+                return self._json(place_research.research(payload, self._ai_config()))
             if path == '/api/place-photos':
                 return self._json(place_photos.photos(payload))
-            return self._json((planner.understand if payload.get('stage') == 'understand' else planner.interpret)(payload, load_secrets()))
+            return self._json((planner.understand if payload.get('stage') == 'understand' else planner.interpret)(payload, self._ai_config()))
         except planner.ProviderError as e:
             return self._json({"error": str(e), "provider_code": e.code}, e.status)
         except LookupError as e:
@@ -695,6 +704,11 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError as e:return self._json({'error':str(e)},400)
         if u.path == "/api/surf-spots":
             return self._json(marine.spots())
+        if u.path == "/api/swell":
+            try:
+                return self._json(marine.coastal_swell())
+            except RuntimeError as error:
+                return self._json({'error': str(error)}, 503)
         if u.path == "/api/marine":
             try:return self._json(marine.forecast(q.get("spot", [""])[0]))
             except ValueError as e:return self._json({"error":str(e)},400)
@@ -729,7 +743,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 return self._json({"error": str(e)}, 503)
         if u.path == "/api/config":
-            config = load_secrets()
+            config = self._ai_config()
             return self._json({"google_maps_api_key": config.get("GOOGLE_MAPS_API_KEY", ""),
                                "sharing_enabled": shared_maps.enabled(),
                                **planner.configuration(config), **place_research.configuration(config)})

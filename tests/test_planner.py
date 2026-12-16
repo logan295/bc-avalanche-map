@@ -32,6 +32,21 @@ class PlannerTests(unittest.TestCase):
         self.assertNotIn('secret', req.data.decode())
         self.assertEqual(body['response_format']['schema'], planner._SCHEMA)
 
+    def test_gateway_gemini_validates_ids_without_forwarding_secrets(self):
+        config = {'GEMINI_API_KEY':'direct-secret','AI_GATEWAY_TOKEN':'test-secret'}
+        self.assertNotIn('secret',json.dumps(planner.configuration(config)))
+        reply = {'choices':[{'message':{'content':json.dumps(self.result)}}]}
+        with patch('urllib.request.urlopen',return_value=self.response(reply)) as call:
+            self.assertEqual(planner.interpret(self.payload,config),self.result)
+        req=call.call_args.args[0]
+        self.assertEqual(req.get_header('Authorization'),'Bearer test-secret')
+        self.assertNotIn('secret',req.data.decode())
+        self.assertEqual(json.loads(req.data)['model'],planner.GATEWAY_MODEL)
+        self.assertEqual(json.loads(req.data)['response_format']['json_schema']['schema'],planner._SCHEMA)
+        reply['choices'][0]['message']['content']=json.dumps(dict(self.result,end_id='invented'))
+        with patch('urllib.request.urlopen',return_value=self.response(reply)),self.assertRaises(RuntimeError):
+            planner.interpret(self.payload,config)
+
     def test_openai_still_supported_without_gemini(self):
         reply = {'output': [{'content': [{'type': 'output_text', 'text': json.dumps(self.result)}]}]}
         with patch('urllib.request.urlopen', return_value=self.response(reply)) as call:

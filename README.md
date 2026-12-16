@@ -137,20 +137,15 @@ fixed while the middle scrolls. No separate report modal opens. Unnamed points
 keep their existing map details. Research does not change marker coordinates or
 source geometry.
 
-Research uses the existing server-only `GEMINI_API_KEY` with the native Google
-Search tool. `PLACE_RESEARCH_MODEL` optionally overrides `GEMINI_MODEL` for this
-feature. Restart the Python server after installing these code changes; keys
-are still reloaded on requests. No additional search-provider key is needed.
-Search/model usage is billed to your Google project; panning the map does not
-research every visible pin. Bulk background enrichment is not implemented.
-
-Only text spans with valid provider-supplied URL citation annotations become
-findings. The model is instructed to resolve the exact place by its coordinates
-and region and prefer operators and land managers. A citation is evidence to
-inspect, not independent verification of a claim. Uncited model claims,
-model-authored links and incomplete model responses do not become report facts.
-Missing grounding and provider errors are shown explicitly. Google Search's
-returned suggestion widget is displayed in an isolated, scriptless iframe.
+On Vercel production, the planning and source-summary services use Google Gemini
+2.5 Flash-Lite via [AI Gateway](https://vercel.com/docs/ai-gateway/authentication-and-byok).
+The app uses the Vercel project OIDC token for the current request. Gateway
+credits and limits are separate from AI Studio billing. Other environments
+retain direct provider selection. Do not log request tokens or expose them in
+client configuration. The model receives place information and source excerpts.
+The app checks returned evidence against the supplied documents and builds
+citations from the source URLs. Review the original agency or operator page
+for current access details.
 
 Reports show when research ran, and successful results stay in a bounded,
 one-hour server memory cache. Concurrent requests for the same place share one
@@ -240,9 +235,12 @@ Personal libraries, routes, search history and camera movement stay separate.
 The server stores a hash of the random edit key. The key travels in the link
 fragment and same-origin POST body. Use HTTPS on a shared host. A local server
 persists boards in `data/shared-maps.sqlite3`. A localhost invite works only on
-that machine. For Vercel set both `UPSTASH_REDIS_REST_URL` and
-`UPSTASH_REDIS_REST_TOKEN` in the server environment. The REST backend uses
-Redis GET and EVAL for concurrent updates. Missing hosted storage disables
+that machine. Production uses a private Vercel Blob store connected through
+`BLOB_READ_WRITE_TOKEN`. Reads bypass the delivery cache and edits require the
+current ETag. A conflicting edit reloads the board before merging the pin change.
+Keep this store private and separate from preview deployments. The optional
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair takes precedence
+when configured. Switching stores does not migrate boards. Missing storage disables
 sharing. For a public deployment, rate-limit board creation at the hosting edge.
 Boards have no user accounts, link revocation or automatic expiration.
 
@@ -489,6 +487,14 @@ attributed photos fill in independently. The visitor card keeps one short overvi
 practical facts, checked operator links and a photo in separate views. References
 remain available without numbered citations in the main card. Quick links are not
 guessed. Browser caches and in-flight deduplication reduce repeat requests.
+
+Water → View Oregon swell map loads up to 18 offshore forecast cells in one
+request. Arrows point along the direction of travel. The report lists the
+source bearing of each wave system and the flow direction of the current.
+The hourly view uses Pacific time and matches wind by timestamp. Sea level
+uses mean sea level, not chart datum. Do not use it for navigation.
+[Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) supplies
+modeled conditions. Unavailable components display a dash.
 
 The Oregon surf directory currently contains 52 sourced approximate locators; it is
 not a verified survey of every break or a beach-entry/access dataset. Marine values
