@@ -11,3 +11,11 @@ assert.ok(surf.components({secondary_swell_wave_direction:315}).includes('NW 315
 assert.deepEqual(surf.sample({wave_height:[2,0]},1),{wave_height:0});
 const commands=require('../static/map-commands.js');
 assert.deepEqual(commands.parse('Turn on swell direction').layer_actions,[{id:'swellOn',enabled:true}]);
+const {pulse}=require('../static/swell-map.js');
+assert.ok(pulse(fromWest.path,.8)[0].lng>pulse(fromWest.path,.1)[0].lng);
+assert.ok(pulse(fromNorth.path,.8)[0].lat<pulse(fromNorth.path,.1)[0].lat);
+global.RouteEngine=require('../static/route-engine.js');
+const site={coord:[-124,44],height:0,time:1000};
+assert.equal(surf.closest([{...site,time:1},site],[-124,44],11000).time,1000);
+assert.equal(surf.closest([site],[-120,44],11000),null);
+assert.equal(surf.closest([site],[-124,44],13000),null);

@@ -27,9 +27,9 @@ function initWorkspace({map,loadDay,showDetail,showSnotelDetail,showWeatherDetai
   });
   function fitColorado(){const r=BCRegions.current;if(googleActive&&scene)scene.lookAt(r.center[0],r.center[1],r.range);else map.fitBounds([[r.bounds[0],r.bounds[1]],[r.bounds[2],r.bounds[3]]]);}
   $('fitColorado').onclick=fitColorado;
-  document.title='BC Mapping · Colorado & Oregon';
+  document.title='BC Mapping · Trails, snow & West Coast surf';
   $('routePrompt').placeholder=BCRegions.current.example;
-  $('exampleRoute').textContent=BCRegions.current.id==='oregon'?'Try a hike near Bend':'Try a hike near Minturn';
+  $('exampleRoute').textContent='4-mile hike in Beaverton ↗';
   $('fitColorado').textContent='Show '+BCRegions.current.name;
   document.querySelector('#destinationsView h2').textContent='Explore Colorado & Oregon';
   document.querySelector('#areasDialog h2').textContent='Explore Colorado & Oregon';

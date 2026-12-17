@@ -36,6 +36,15 @@ const MapModes=(()=>{
   }
   // Paths instead of text keep labels crisp in both HTML and GPU markers.
   const glyphs={A:'M0 10 3 0 6 10M1 7H5',B:'M0 0V10H4Q8 8 4 5Q8 1 4 0ZM0 5H4',0:'M0 1 1 0H5L6 1V9L5 10H1L0 9Z',1:'M1 2 3 0V10M1 10H5',2:'M0 1 1 0H5L6 1V4L0 9V10H6',3:'M0 0H5L6 1V4L5 5H2M5 5L6 6V9L5 10H0',4:'M5 10V0L0 7H6',5:'M6 0H0V5H5L6 6V9L5 10H0',6:'M6 0H2L0 2V9L1 10H5L6 9V6L5 5H0',7:'M0 0H6L2 10',8:'M1 0H5L6 1V4L5 5H1L0 4V1ZM1 5 0 6V9L1 10H5L6 9V6L5 5',9:'M0 10H4L6 8V1L5 0H1L0 1V4L1 5H6'};
+  function selection(mode=current){
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="38" viewBox="0 0 32 38">
+      <path fill="#10192b" stroke="white" stroke-width="2" stroke-linejoin="round" d="M9 2H23L30 9V23L22 29H20L16 36L12 29H10L2 23V9Z"/>
+      <circle cx="16" cy="16" r="12" fill="${modes[mode].color}"/>
+      <g stroke="#071322" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <circle cx="16" cy="16" r="6"/><path d="M16 7v4m0 10v4M7 16h4m10 0h4"/>
+      </g><circle cx="16" cy="16" r="2" fill="#071322"/>
+    </svg>`;
+  }
   function waypoint(label,mode=current){
     const color=modes[mode].color,chars=String(label).split('').filter(c=>Object.hasOwn(glyphs,c)).slice(0,2);
     const shape=label==='A'?'M3 16a13 13 0 1 1 26 0 13 13 0 1 1-26 0':label==='B'?'M3 3H29V29H3Z':'M10 3H22L29 10V22L22 29H10L3 22V10Z';
@@ -77,8 +86,14 @@ const MapModes=(()=>{
         }
       }
       if(current==='water'){
-        const coast=document.createElement('button');coast.textContent='View Oregon swell map →';
+        const coast=document.createElement('button');coast.textContent='West Coast swell →';
         coast.onclick=()=>document.dispatchEvent(new Event('show-swell'));focus.append(coast);
+        const states=document.createElement('div');states.className='coast-views';
+        for(const [id,label] of [['washington','WA'],['oregon','OR'],['california','CA']]){
+          const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label','Show '+id+' swell');
+          b.onclick=()=>document.dispatchEvent(new CustomEvent('show-swell',{detail:id}));states.append(b);
+        }
+        focus.append(states);
       }
       if(current==='history'){
         const browse=document.createElement('button');browse.textContent='Browse historical records →';
@@ -120,6 +135,6 @@ const MapModes=(()=>{
     if(saved[current])select(current);
     else{render();persist();show('focus');}
   }
-  return {init,modes,settings,roles,badge,waypoint,get current(){return current;},get active(){return modes[current];}};
+  return {init,modes,settings,roles,badge,selection,waypoint,get current(){return current;},get active(){return modes[current];}};
 })();
 if(typeof module!=='undefined')module.exports=MapModes;

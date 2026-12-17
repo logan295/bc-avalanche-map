@@ -13,6 +13,9 @@ class GoogleTerrainScene {
       for(const event of ['gmp-centerchange','gmp-rangechange','gmp-headingchange','gmp-tiltchange'])this.element.addEventListener(event,()=>{this.lastCameraEvent=performance.now();this.scheduleCameraChange();});
       this.element.addEventListener('gmp-pointermove',event=>{const p=event.position;if(p&&performance.now()-(this.lastPointer||0)>100){this.lastPointer=performance.now();this.onPointerMove?.([p.lng,p.lat]);}});
       this.element.addEventListener('gmp-click',event=>{event.preventDefault();const p=event.position;if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))return;const coord=[p.lng,p.lat];if(this.onHistoryCoordinate?.(coord))return;const picked=this.onMapClick?.(coord);if(!picked&&!event.placeId&&this.pickNearbyLine(coord))return;if(!picked)document.dispatchEvent(new Event('map-background-click'));this.onLocation?.(coord,'Map location',false);if(!picked)this.onInspectLocation?.(coord,event);});
+      document.addEventListener('map-mode-changed',()=>{
+        if(this.weatherMarker){const {lng,lat}=this.weatherMarker.position;this.setWeatherPoint([lng,lat]);}
+      });
       this.container.append(this.element);this.container.addEventListener('pointerdown',()=>{this.navigation++;Promise.resolve(this.element.stopCameraAnimation()).catch(()=>{});},{capture:true});this.element.addEventListener('gmp-headingchange',()=>this.onHeadingChange?.(this.element.heading));this.element.addEventListener('gmp-tiltchange',()=>this.onTiltChange?.(this.element.tilt));
       // Recheck screen-space collisions after a panel opens, moves or collapses.
       this.badgePanels=[...document.querySelectorAll('#appHeader,#appRail,#workspace,#mapTools,#routeDock,#contextInspector,#mapKeyWidget')];
@@ -76,7 +79,7 @@ class GoogleTerrainScene {
   }
   setCursor(coord){
     if(!coord){this.cursor?.remove();this.cursor=null;return;}
-    if(!this.cursor){this.cursor=new this.lib.Marker3DElement({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',collisionBehavior:'REQUIRED'});this.cursor.append(new this.markerLib.PinElement({background:'#52732a',borderColor:'#fff',glyphColor:'#52732a',scale:.5}));if(this.iconsVisible!==false)this.element.append(this.cursor);}else this.cursor.position={lng:coord[0],lat:coord[1]};
+    if(!this.cursor){this.cursor=new this.lib.Marker3DElement({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',collisionBehavior:'REQUIRED'});this.cursor.append(mapPin(this.markerLib.PinElement,'place'));this.cursor.dataset.markerRole='place';if(this.iconsVisible!==false)this.element.append(this.cursor);}else this.cursor.position={lng:coord[0],lat:coord[1]};
   }
   orbit(heading,tilt){this.element.heading+=heading;this.element.tilt=Math.max(0,Math.min(85,this.element.tilt+tilt));}
   panPixels(dx,dy){const c=this.element.center,r=this.element.range||15000,heading=(this.element.heading||0)*Math.PI/180;const mpp=2*r*Math.tan(35*Math.PI/360)/this.container.clientHeight;const east=(dx*Math.cos(heading)-dy*Math.sin(heading))*mpp,north=(-dy*Math.cos(heading)-dx*Math.sin(heading))*mpp;this.element.center={lat:c.lat+north/111320,lng:c.lng+east/(111320*Math.cos(c.lat*Math.PI/180)),altitude:c.altitude};}
@@ -302,11 +305,11 @@ class GoogleTerrainScene {
     this.syncIconClusters();
 
   }
-  async resolvePlace(query){
+  async resolvePlace(query,surf=false){
     try{
       const {Geocoder}=await google.maps.importLibrary('geocoding');
       const response=await new Geocoder().geocode({address:query+', USA',componentRestrictions:{country:'US'},region:'us'});
-      const results=response.results.filter(r=>{const p=r.geometry.location;return BCRegions.contains(p.lng(),p.lat());});
+      const results=response.results.filter(r=>{const p=r.geometry.location;return BCRegions.contains(p.lng(),p.lat())||(surf&&p.lng()>=-125.5&&p.lng()<=-117&&p.lat()>=32.5&&p.lat()<=49);});
       if(results.length){const r=results[0];return {name:r.formatted_address,coord:[r.geometry.location.lng(),r.geometry.location.lat()],place_id:r.place_id,source:'Google Maps geocoding'};}
     }catch(_){}
     const batches=await Promise.allSettled(BCRegions.all.map(async region=>{const r=await fetch('/api/places?region='+region.id+'&q='+encodeURIComponent(query));if(!r.ok)throw Error('Place lookup unavailable');return r.json();})),data={places:batches.flatMap(r=>r.status==='fulfilled'?r.value.places||[]:[])};
@@ -336,7 +339,7 @@ class GoogleTerrainScene {
     const c=this.element.center,r=this.element.range||15000,aspect=this.container.clientWidth/Math.max(200,this.container.clientHeight),tilt=Math.min(85,this.element.tilt||0)*Math.PI/180,heading=(this.element.heading||0)*Math.PI/180;
     const tangent=Math.tan((this.element.fov||35)*Math.PI/360),height=r*Math.cos(tilt),back=r*Math.sin(tilt),points=[];
     for(const y of [-tangent,tangent])for(const x of [-tangent*aspect,tangent*aspect]){
-      const down=Math.cos(tilt)-y*Math.sin(tilt),scale=Math.min(2000000,Math.max(height,height/Math.max(.005,down))),forward=-back+(Math.sin(tilt)+y*Math.cos(tilt))*scale,east=x*scale*Math.cos(heading)+forward*Math.sin(heading),north=-x*scale*Math.sin(heading)+forward*Math.cos(heading);
+      const down=Math.cos(tilt)-y*Math.sin(tilt),scale=Math.min(Math.max(2000000,r*2),Math.max(height,height/Math.max(.005,down))),forward=-back+(Math.sin(tilt)+y*Math.cos(tilt))*scale,east=x*scale*Math.cos(heading)+forward*Math.sin(heading),north=-x*scale*Math.sin(heading)+forward*Math.cos(heading);
       points.push([c.lng+east/(111320*Math.max(.1,Math.cos(c.lat*Math.PI/180))),c.lat+north/111320]);
     }
     // Small overscan prevents a marker blinking as an edge rounds during navigation.
@@ -439,7 +442,18 @@ class GoogleTerrainScene {
     this.selectedFeature=feature;this.selectionElements?.forEach(el=>el.remove());this.selectionElements=[];if(!feature||!this.lib)return;
     const g=feature.geometry;for(const coords of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){const el=new this.lib.Polyline3DElement({path:coords.map(([lng,lat])=>({lng,lat,altitude:1})),altitudeMode:'RELATIVE_TO_MESH',strokeColor:trailColor(feature.properties),strokeWidth:8,outerColor:'#ffffff',outerWidth:.36,drawsOccludedSegments:false,zIndex:20});this.element.append(el);this.selectionElements.push(el);}
   }
-  setWeatherPoint(coord){if(!this.lib)return;this.weatherMarker?.remove();this.weatherMarker=new this.lib.Marker3DElement({position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',collisionBehavior:'REQUIRED',title:'Selected map location'});this.weatherMarker.append(new this.markerLib.PinElement({background:'#ffffff',borderColor:'#95bdec',glyphSrc:new URL('/icons/lucide/map-pin.svg',location.href),scale:1}));if(this.iconsVisible!==false)this.element.append(this.weatherMarker);}
+  setWeatherPoint(coord){
+    if(!this.lib)return;
+    this.weatherMarker?.remove();
+    const marker=this.weatherMarker=new this.lib.Marker3DElement({
+      position:{lng:coord[0],lat:coord[1]},altitudeMode:'CLAMP_TO_GROUND',
+      collisionBehavior:'REQUIRED',sizePreserved:true,title:'Selected map location'
+    });
+    const template=document.createElement('template');
+    template.innerHTML=MapModes.selection();
+    marker.append(template);marker.dataset.markerRole='selection';
+    if(this.iconsVisible!==false)this.element.append(marker);
+  }
   routeGroups(features){
     const groups=[],base=typeof MapModes==='undefined'?'#1769ef':MapModes.active.color;
     const colors={1:'#50B848',2:'#bda900',3:'#F7941E',4:'#ED1C24',5:'#231F20'};

@@ -68,7 +68,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
   function pickCoordinate(coord){if(!picking||picking==='descent')return false;const which=picking;setPoint({type:'Feature',geometry:{type:'Point',coordinates:coord},properties:{id:'selected-'+which,name:which==='start'?'Selected start':which==='via'?'Selected waypoint':'Selected destination',category:'selected'}},which);return true;}
   $('pickStart').onclick=()=>beginPicking('start');$('pickEnd').onclick=()=>beginPicking('end');$('pickDescent').onclick=()=>beginPicking('descent');$('cancelSelection').onclick=finishPicking;
   $('swapRoute').onclick=()=>{remember();directLine=null;[start,end]=[end,start];via.reverse();descent=null;$('routeDescent').value='';$('routeStart').value=start?.name||'';$('routeEnd').value=end?.name||'';invalidateDraft();updateWaypoints();};
-  $('exampleRoute').onclick=()=>{$('routePrompt').value=BCRegions.current.example;$('routePrompt').focus();};
+  $('exampleRoute').onclick=()=>{$('routePrompt').value='Find me a 4-mile hike in Beaverton';$('routePrompt').dispatchEvent(new Event('input'));$('routePrompt').focus();};
   document.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey)return;if(e.key.toLowerCase()==='a')beginPicking('start');if(e.key.toLowerCase()==='b')beginPicking('end');if(e.key==='Escape')finishPicking();});
   for(const [id,which,boxId]of [['routeStart','start','startSuggestions'],['routeEnd','end','endSuggestions']]){
     const input=$(id),box=$(boxId);let options=[],active=0;
@@ -237,7 +237,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     };
     if($('openFeatureForecast'))$('openFeatureForecast').onclick=()=>document.dispatchEvent(new CustomEvent('open-zone',{detail:selectedZone.properties}));
     if(p.category==='surf'&&typeof SurfForecast!=='undefined')SurfForecast.mount(f);
-    if(!hasLine&&!waterLayers[p.category])PlaceReports.mount({name:p.name,coord:point(f),kind:p.category||'place'});
+    if(!hasLine&&!waterLayers[p.category]&&(p.category!=='surf'||p.region==='oregon'))PlaceReports.mount({name:p.name,coord:point(f),kind:p.category||'place'});
   }
   function closeFeature(){getScene()?.setSelectedFeature(null);}
   document.addEventListener('place-context-change',()=>{if(!$('detailBody').querySelector('.trail-card'))closeFeature();});
@@ -299,12 +299,25 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     map.on('click',e=>{if(picking&&picking!=='descent')pickCoordinate([e.lngLat.lng,e.lngLat.lat]);});
     apply();
   }
+  async function metroTrails([x,y],signal){
+    if(x< -122.915||x> -122.695||y<45.41||y>45.56)return null;
+    const url='/data/oregon/metro-trails.geojson';
+    if(loadedViews.has(url))return loadedViews.get(url);
+    try{
+      const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
+      if(!response.ok)return null;
+      const fc=await response.json();
+      if(signal.aborted||!fc.features?.length)return null;
+      loadedViews.set(url,fc);mergeNetworks(fc);apply();
+      return fc;
+    }catch(e){if(signal.aborted)throw e;return null;}
+  }
   async function loadBounds(bounds,{strict=false}={}){
     bounds=BCRegions.clip(bounds);const viewKey=bounds.map(x=>x.toFixed(4)).join(',');
     if(controller)controller.abort();controller=new AbortController();const serial=++requestSerial,signal=controller.signal;
     $('recreationStatus').textContent='Loading public trails and parking…';$('loadNearby').disabled=true;if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.set({id:'recreation',label:'Trails & ski areas',phase:'fetching'});
-    try{let fc=loadedViews.get(viewKey)||await LayerViews.find('recreation-v1',bounds,'source');if(!fc){const r=await fetch('/api/recreation?bbox='+viewKey,{signal});fc=await r.json();if(!r.ok)throw new Error(fc.error||'Public trail data could not load.');if(!fc.stale&&!fc.warnings?.length)void LayerViews.put('recreation-v1',bounds,'source',fc);}if(serial!==requestSerial||signal.aborted)return;loadedViews.delete(viewKey);loadedViews.set(viewKey,fc);while(loadedViews.size>6)loadedViews.delete(loadedViews.keys().next().value);mergeNetworks(fc);apply();$('recreationStatus').textContent=`${fc.features.length.toLocaleString()} mapped features · ${new Date(fc.fetched_at).toLocaleDateString()}${fc.stale?' · saved data':''}`;if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.finish('recreation');return fc;}
-    catch(e){if(e.name==='AbortError')return;if(serial===requestSerial&&typeof LayerLoadProgress!=='undefined')LayerLoadProgress.set({id:'recreation',label:'Trails & ski areas',phase:'error',message:e.message});if(serial===requestSerial)$('recreationStatus').textContent=e.message;if(strict)throw e;}
+    try{let fc=loadedViews.get(viewKey)||await LayerViews.find('recreation-v1',bounds,'source');if(!fc){const r=await fetch('/api/recreation?bbox='+viewKey,{signal:strict?AbortSignal.any([signal,AbortSignal.timeout(12000)]):signal});fc=await r.json();if(!r.ok)throw new Error(fc.error||'Public trail data could not load.');if(!fc.stale&&!fc.warnings?.length)void LayerViews.put('recreation-v1',bounds,'source',fc);}if(serial!==requestSerial||signal.aborted)return;loadedViews.delete(viewKey);loadedViews.set(viewKey,fc);while(loadedViews.size>6)loadedViews.delete(loadedViews.keys().next().value);mergeNetworks(fc);apply();$('recreationStatus').textContent=`${fc.features.length.toLocaleString()} mapped features · ${new Date(fc.fetched_at).toLocaleDateString()}${fc.stale?' · saved data':''}`;if(typeof LayerLoadProgress!=='undefined')LayerLoadProgress.finish('recreation');return fc;}
+    catch(e){if(e.name==='AbortError')return;if(e.name==='TimeoutError')e=new Error('Trail data took too long. Retry or choose another area.');if(serial===requestSerial&&typeof LayerLoadProgress!=='undefined')LayerLoadProgress.set({id:'recreation',label:'Trails & ski areas',phase:'error',message:e.message});if(serial===requestSerial)$('recreationStatus').textContent=e.message;if(strict)throw e;}
     finally{if(serial===requestSerial){$('loadNearby').disabled=false;if(typeof LayerLoadProgress!=='undefined'&&controller.signal.aborted)LayerLoadProgress.cancel('recreation');}}
   }
   document.addEventListener('load-public-nearby',({detail:{coord}})=>{MapUI.close();setTab('destinations');$('featureType').value='all';loadBounds([coord[0]-.07,coord[1]-.05,coord[0]+.07,coord[1]+.05]);document.dispatchEvent(new CustomEvent('public-layers-nearby',{detail:{coord}}));});
@@ -380,7 +393,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     }
   });
   let peaks=[];window.bcPeaksData.then(fc=>{peaks=fc.features.map((f,i)=>({...f,properties:{...f.properties,id:'peak-'+i,category:'peak',source:'OpenStreetMap contributors',source_url:'https://www.openstreetmap.org/'}}));}).catch(()=>{});
-  window.bcSearchPlaces=q=>[...refs.camp,...areas.features,...surfSpots.features,...waterSpots.features,...network.features,...(getForecast()?.features||[]).map((f,i)=>({...f,properties:{...f.properties,id:'zone-'+i,category:'zone'}}))].filter(f=>f.properties.name.toLowerCase().includes(q)&&!f.properties.name.startsWith('Unnamed')).slice(0,12).map(f=>({name:f.properties.name,feature:f,subtitle:category(f.properties),onSelect:()=>{if(f.properties.category==='zone')document.dispatchEvent(new CustomEvent('open-zone',{detail:f.properties}));else showFeature(f,true);}}));
+  window.bcSearchPlaces=q=>[...refs.camp,...areas.features,...surfSpots.features,...waterSpots.features,...network.features,...(getForecast()?.features||[]).map((f,i)=>({...f,properties:{...f.properties,id:'zone-'+i,category:'zone'}}))].filter(f=>f.properties.name.toLowerCase().includes(q)&&!f.properties.name.startsWith('Unnamed')).slice(0,12).map(f=>({name:f.properties.name,feature:f,subtitle:category(f.properties)+(f.properties.category==='surf'?' · '+SurfForecast.region(f):''),onSelect:()=>{if(f.properties.category==='zone')document.dispatchEvent(new CustomEvent('open-zone',{detail:f.properties}));else showFeature(f,true);}}));
   SwellMap.init({getScene,notify});
   if(typeof SurfForecast!=='undefined')SurfForecast.initDirectory({onSelect:f=>showFeature(f,true),onChange:syncScene}).then(fc=>{surfSpots=fc;syncScene();}).catch(()=>{});
   document.addEventListener('open-researched-place',({detail:f})=>{const local=[...areas.features,...surfSpots.features,...waterSpots.features,...network.features,...peaks].find(x=>x.properties.id===f.properties.id||x.properties.name===f.properties.name&&RouteEngine.meters(point(x),point(f))<100);const agency=window.bcSearchAgencyPlaces?.(f.properties.name).find(x=>x.feature?.properties?.id===f.properties.id);if(agency?.onSelect)agency.onSelect();else showFeature(local||f,true);});
@@ -398,7 +411,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
   refreshAIConfig().catch(()=>$('aiStatus').textContent='Server configuration unavailable. Restart the Python server.');
   const stageNames=['Understand','Find place','Load trails','Trace route','Read terrain'];
   function planProgress(step,label,note='',state='working'){
-    planUI?.progress();const el=$('aiProgress');el.hidden=false;el.className='ai-progress '+state;
+    const el=$('aiProgress');el.hidden=false;el.className='ai-progress '+state;
     $('progressTitle').textContent=label;$('progressNote').textContent=note;
     $('progressSteps').innerHTML=stageNames.map((name,i)=>`<li class="${i<step?'done':i===step?'current':''}"><span>${i<step?uiIcon('check'):i+1}</span>${name}</li>`).join('');
     $('routeProgressMap').hidden=state!=='working';$('mapProgressText').textContent=label;
@@ -421,7 +434,10 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
       button.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true"><polyline stroke="currentColor" stroke-linejoin="round" stroke-width="3" fill="none" points="'+path.join(' ')+'"/></svg><span><strong>'+esc(option.name)+'</strong><small>'+(option.length_m/1609.344).toFixed(1)+' mi · '+(option.parking_mapped?Math.round(option.access_m)+' m access gap':'Trail endpoint')+'</small></span>';
       button.onclick=()=>chooseDiscovery(option,intent);el.append(button);
     }
-    planUI.results();
+    const stamp=options.find(o=>o.snapshot)?.snapshot;
+    const note=document.createElement('small');note.className='route-source';
+    note.textContent='© OpenStreetMap contributors'+(stamp?' · '+stamp:'')+' · Check access and closures.';
+    el.append(note);planUI.results();
   }
   async function chooseDiscovery(option,intent){
     remember();clearPlanningRoute();tripIntent=intent;$('routeActivity').value=intent.activity;
@@ -439,16 +455,22 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     }catch(error){console.warn('Places lookup:',String(error.message||error).replace(/AIza[A-Za-z0-9_-]+/g,'[redacted]'));if(request===loadEnrichment.serial)el.innerHTML='';}
   }
   loadEnrichment.serial=0;
-  async function resolveQuery(query,index=0){
+  async function resolveQuery(query,index=0,surf=false){
     const q=String(query||'').trim().toLowerCase();let ref;
     if(['here','selected','this place','selected place'].includes(q))ref=selectedContext;
     if(['start','my start'].includes(q)&&start)ref=asFeature(start,start.id);
     if(['finish','end','my finish'].includes(q)&&end)ref=asFeature(end,end.id);
+    // OSM city node 150968642 anchors the metro index even before Google loads.
+    if(/^beaverton(?:,? (?:or|oregon))?$/.test(q))ref=asFeature({name:'Beaverton',coord:[-122.80378,45.4871723],source:'OpenStreetMap contributors',sourceId:'osm-node-150968642'},'osm-node-150968642');
     if(ref)return ref;
     if(['here','selected','this place','selected place'].includes(q))throw new Error('Select a named place on the map first, then ask about “here”.');
     const pinned=saved.find(f=>f.properties.name.toLowerCase()===q);
     if(pinned?.properties.category==='dispersed')throw new Error('Choose a precise trailhead instead of a camping area reference.');
-    return findLocal(query)||asFeature(await getScene().resolvePlace(query),'resolved-'+index);
+    const local=findLocal(query);
+    if(local)return local;
+    const scene=getScene();
+    if(!scene)throw new Error('The map is still loading. Try again in a moment.');
+    return asFeature(await scene.resolvePlace(query,surf),'resolved-'+index);
   }
   async function connectStops(coords,activity,sources,signal,run){
     const solve=()=>RouteJobs.run(network.features,coords,activity,null,null,sources);
@@ -467,15 +489,15 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
   }
   function showSearchResults(options,label){
     let index=0;const el=$('routeOptions');
-    function render(){const item=options[index],f=item.feature;el.innerHTML=`<div class="plan-search-card"><p>${esc(label)} · ${index+1} / ${options.length}</p><h3>${esc(f.properties.name)}</h3><p>${(item.distance_m/1609.344).toFixed(1)} mi from the search area</p><div class="plan-search-actions"><button data-result-view>Explore</button><button data-result-start>Start here</button></div><div class="plan-pager"><button data-result-prev ${index?'':'disabled'} aria-label="Previous place">←</button><span>${index+1} / ${options.length}</span><button data-result-next ${index===options.length-1?'disabled':''} aria-label="Next place">→</button></div></div>`;el.querySelector('[data-result-view]').onclick=()=>showFeature(f,true);el.querySelector('[data-result-start]').hidden=f.properties.category==='dispersed';el.querySelector('[data-result-start]').onclick=()=>{setPoint(f,'start');planUI?.show('stops');};el.querySelector('[data-result-prev]').onclick=()=>{index--;navigate(options[index].feature);render();};el.querySelector('[data-result-next]').onclick=()=>{index++;navigate(options[index].feature);render();};}
+    function render(){const item=options[index],f=item.feature;el.innerHTML=`<div class="plan-search-card"><p>${esc(label)} · ${index+1} / ${options.length}</p><h3>${esc(f.properties.name)}</h3><p>${(item.distance_m/1609.344).toFixed(1)} mi from the search area</p><div class="plan-search-actions"><button data-result-view>Explore</button><button data-result-start>Start here</button></div><div class="plan-pager"><button data-result-prev ${index?'':'disabled'} aria-label="Previous place">←</button><span>${index+1} / ${options.length}</span><button data-result-next ${index===options.length-1?'disabled':''} aria-label="Next place">→</button></div></div>`;el.querySelector('[data-result-view]').onclick=()=>showFeature(f,true);el.querySelector('[data-result-start]').hidden=f.properties.category==='dispersed'||f.geometry.type!=='Point';el.querySelector('[data-result-start]').onclick=()=>{setPoint(f,'start');planUI?.show('stops');};el.querySelector('[data-result-prev]').onclick=()=>{index--;navigate(options[index].feature);render();};el.querySelector('[data-result-next]').onclick=()=>{index++;navigate(options[index].feature);render();};}
     render();planUI?.results();getScene()?.fitCoordinates?.(options.slice(0,6).map(x=>point(x.feature)));
   }
   async function executeMapCommand(intent,run,signal){
-    if(intent.mode==='layers'){for(const action of intent.layer_actions||[]){const el=$(action.id);if(el?.type==='checkbox'){el.checked=action.enabled;el.dispatchEvent(new Event('change',{bubbles:true}));}}if(intent.layer_actions?.some(a=>a.id==='swellOn'&&a.enabled))document.dispatchEvent(new Event('show-swell'));planProgress(5,'Layers updated','Your map now uses the requested layers.','complete');return true;}
+    if(intent.mode==='layers'){for(const action of intent.layer_actions||[]){const el=$(action.id);if(el?.type==='checkbox'){el.checked=action.enabled;el.dispatchEvent(new Event('change',{bubbles:true}));}}if(intent.layer_actions?.some(a=>a.id==='swellOn'&&a.enabled))document.dispatchEvent(new CustomEvent('show-swell',{detail:intent.coast}));planProgress(5,'Layers updated','Your map now uses the requested layers.','complete');return true;}
     if(intent.mode==='camera'){const ids={zoom_in:'zoomIn',zoom_out:'zoomOut',north:'compass',terrain:'viewTerrain',flat:'viewFlat',fit_route:'fitRoute',hide_widgets:'focusMode'};$(ids[intent.camera_action])?.click();planProgress(5,'View updated','Your route draft is preserved.','complete');return true;}
     if(!['search','navigate','weather','directions','save'].includes(intent.mode))return false;
     if(!intent.area_query)throw new Error(intent.clarification||'Which place would you like to explore?');
-    planProgress(1,'Finding '+intent.area_query,'Matching real map records.');const f=await resolveQuery(intent.area_query),coord=point(f);if(run!==aiRun)return true;
+    planProgress(1,'Finding '+intent.area_query,'Matching real map records.');const f=await resolveQuery(intent.area_query,0,intent.category==='surf'),coord=point(f);if(run!==aiRun)return true;
     if(intent.mode==='search'){
       let source=[...areas.features,...network.features,...surfSpots.features,...peaks];
       if(intent.category==='dispersed'){
@@ -483,9 +505,10 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
         if(!$('dispersedOn').checked)$('dispersedOn').click();
       }
       if(intent.category==='camp'||intent.category==='trail'||intent.category==='parking'||intent.category==='trailhead'){
-        const fc=await loadBounds([coord[0]-.09,coord[1]-.065,coord[0]+.09,coord[1]+.065],{strict:true});if(run!==aiRun)return true;source=[...source,...fc.features];
+        const fc=(intent.category==='trail'&&await metroTrails(coord,signal))||await loadBounds([coord[0]-.09,coord[1]-.065,coord[0]+.09,coord[1]+.065],{strict:true});if(run!==aiRun)return true;if(fc)source=[...source,...fc.features];
       }
-      const options=MapCommands.rank(source,coord,intent.category||'all',RouteEngine.meters);if(!options.length)throw new Error('No matching sourced '+(intent.category||'place')+' records were found near '+intent.area_query+'. Try a named place or load another area.');
+      const filter=p=>intent.category!=='trail'||RouteEngine.eligible(p,intent.activity==='bike'?'bike':'hike');
+      const options=MapCommands.rank(source,coord,intent.category||'all',RouteEngine.meters,filter);if(!options.length)throw new Error('No matching sourced '+(intent.category||'place')+' records were found near '+intent.area_query+'. Try a named place or load another area.');
       planProgress(5,'Found '+options.length+' places','Choose a place to explore; your route draft is preserved.','complete');showSearchResults(options,(intent.category==='dispersed'?'USFS area references near ':'Near ')+intent.area_query);return true;
     }
     navigate(f);if(intent.mode==='navigate')showFeature(f,false);
@@ -494,13 +517,19 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
     if(intent.mode==='directions'){$('routeOptions').innerHTML='<h3>Directions to '+esc(f.properties.name)+'</h3>'+directions(coord);planUI?.results();}
     planProgress(5,'Location ready',f.properties.name,'complete');return true;
   }
+  $('routePrompt').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('interpretRoute').click();}
+  });
+  $('routePrompt').addEventListener('input',()=>{
+    if(!$('interpretRoute').disabled)$('aiProgress').hidden=true;
+  });
   $('interpretRoute').onclick=async()=>{
     const prompt=$('routePrompt').value.trim();if(!prompt){$('routePrompt').focus();return;}
-    manualJob?.abort();const run=++aiRun;aiController?.abort();aiController=new AbortController();const signal=aiController.signal;
+    $('routePrompt').blur();manualJob?.abort();const run=++aiRun;aiController?.abort();aiController=new AbortController();const signal=aiController.signal;
     MapUI.close();setTab('plan');$('interpretRoute').disabled=true;planProgress(0,'Understanding your plan','Your current draft stays available while I find the next step.');
     try{
       let intent=MapCommands.parse(prompt);
-      if(!intent){await refreshAIConfig();if(!aiEnabled)throw new Error('Connect Gemini for complex plans, or try “find ski resorts near Bend” or “from [name] to [name]”.');intent=await aiRequest({version:2,stage:'understand',prompt,context:{activity:$('routeActivity').value,selected_name:selectedContext?.properties?.name,start_name:start?.name,end_name:end?.name,stop_names:via.map(p=>p.name)}},signal);}
+      if(!intent){planProgress(0,'Asking '+providerName,'Looking for places and route preferences.');await refreshAIConfig();if(run!==aiRun)return;if(!aiEnabled)throw new Error('Connect Gemini for complex plans, or try “find ski resorts near Bend” or “from [name] to [name]”.');intent=await aiRequest({version:2,stage:'understand',prompt,context:{activity:$('routeActivity').value,selected_name:selectedContext?.properties?.name,start_name:start?.name,end_name:end?.name,stop_names:via.map(p=>p.name)}},signal);}
       if(run!==aiRun)return;
       if(intent.clarification?.trim())throw new Error(intent.clarification);
       if(await executeMapCommand(intent,run,signal))return;
@@ -508,17 +537,23 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
       if(intent.mode==='discover'&&intent.activity==='ski'){await executeMapCommand({...intent,mode:'search',category:'resort'},run,signal);return;}
       if(intent.mode==='discover'){
         if(!intent.area_query)throw new Error(intent.clarification||'Which town or area would you like to explore?');
-        planProgress(1,'Finding '+intent.area_query,'Locating the area on Google Maps.');
-        const place=await resolveQuery(intent.area_query);if(run!==aiRun)return;activeArea=intent.area_query;const [lng,lat]=point(place);getScene()?.lookAt(lng,lat,21000);
+        planProgress(1,'Finding '+intent.area_query,'Matching the area to a mapped place.');
+        const place=await resolveQuery(intent.area_query);if(run!==aiRun)return;activeArea=intent.area_query;const [lng,lat]=point(place);
+        if(!BCRegions.contains(lng,lat))throw new Error('Trail routing currently covers Colorado and Oregon. You can explore West Coast surf spots in Water.');getScene()?.lookAt(lng,lat,21000);
         planProgress(2,'Exploring trails near '+intent.area_query,'Loading public trails, parking and trailheads.');
-        let loadError;
-        try{await loadBounds([lng-.09,lat-.065,lng+.09,lat+.065],{strict:true});}catch(error){loadError=error;}
+        await metroTrails([lng,lat],signal);
         if(run!==aiRun)return;
-        const options=await RouteJobs.discover(network.features,[lng,lat],{activity:intent.activity,distanceMiles:intent.distance_miles||4,maximum:intent.maximum||/\b(under|less than|up to|at most|maximum|no more than)\b/i.test(prompt)});
+        const discover=()=>RouteJobs.discover(network.features,[lng,lat],{activity:intent.activity,distanceMiles:intent.distance_miles||4,maximum:intent.maximum||/\b(under|less than|up to|at most|maximum|no more than)\b/i.test(prompt)})
+        let options=await discover();
         if(run!==aiRun)return;
-        if(!options.length&&loadError)throw loadError;
+        if(!options.length){
+          await loadBounds([lng-.09,lat-.065,lng+.09,lat+.065],{strict:true});
+          if(run!==aiRun)return;
+          options=await discover();
+          if(run!==aiRun)return;
+        }
         if(!options.length)throw new Error('No connected, named route was found in this dataset near '+intent.area_query+'. Choose sourced trail endpoints or another area.');
-        showChoices(options,intent);if(loadError)notify('Showing routes from loaded map data. Trail refresh unavailable.');return;
+        showChoices(options,intent);return;
       }
       if(intent.route_action&&intent.route_action!=='new')intent={...intent,days:intent.days||tripIntent?.days||null,overnight_queries:[...new Set([...(tripIntent?.overnight_queries||[]),...(intent.overnight_queries||[])])]};
       let prepared=null;let queries=[intent.start_query,...(intent.waypoint_queries||[]),intent.end_query],features=[];
@@ -546,7 +581,7 @@ function initRecreation({map,esc,setTab,getForecast,getScene,getElevation,expand
       remember();clearPlanningRoute();tripIntent=intent;$('routeActivity').value=intent.activity;
       aiCommitting=true;try{setPoint(features[0],'start');setPoint(features[features.length-1],'end');}finally{aiCommitting=false;}via=features.slice(1,-1).map(f=>({id:f.properties.id,name:f.properties.name,coord:point(f),category:f.properties.category,sourceId:f.properties.sourceId,overnight:(intent.overnight_queries||[]).some(q=>q.toLowerCase()===f.properties.name.toLowerCase())}));updateWaypoints();
       preparedTrip=prepared?{key:JSON.stringify(coords),activity:intent.activity,pieces:prepared}:null;planProgress(3,'Connecting your itinerary','Tracing only verified trail connections.');await $('buildRoute').onclick({fromAI:true});
-    }catch(e){if(run!==aiRun||e.name==='AbortError')return;planProgress(0,'Let’s adjust this plan',e.message,'error');}
+    }catch(e){if(run!==aiRun||e.name==='AbortError')return;planProgress(0,'Couldn’t complete this request',e.message,'error');}
     finally{if(run===aiRun){$('interpretRoute').disabled=false;$('cancelAI').hidden=true;$('routeProgressMap').hidden=true;$('planView').setAttribute('aria-busy','false');}}
   };
 

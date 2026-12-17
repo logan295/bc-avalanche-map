@@ -122,3 +122,31 @@ body #appHeader:has(#peakResults[style*="block"]),body #appHeader:focus-within{z
  body[data-mobile-surface] #workspace:has(#planView:not([hidden])){max-height:var(--bc-panel-limit)!important}
  body[data-mobile-surface] #mapTools{max-height:calc(100dvh - 100px - var(--bc-safe-bottom) - var(--bc-safe-top))!important}
 }
+
+/* Ask and results share the existing Plan sheet and its keyboard-safe scroller. */
+#workspace #planView [data-plan-page=ask] .route-composer{
+  background:linear-gradient(140deg,#162335,#151920 70%)!important;
+  border:1px solid #394c63!important;border-radius:16px!important;padding:12px!important
+}
+#workspace #planView .route-composer:focus-within{border-color:var(--mode-color)!important}
+#workspace #planView [data-plan-page=ask] #routePrompt{
+  font-size:16px!important;line-height:1.42!important;min-height:90px!important;
+  height:90px!important;max-height:120px!important;margin:0!important;padding:3px!important;color:white!important
+}
+#workspace #planView .composer-bottom{padding:6px 0 0!important;margin:0!important}
+#workspace #planView .composer-bottom #interpretRoute{min-height:44px!important;width:100%!important;margin:0!important}
+#workspace #planView .prompt-examples{display:flex;gap:5px;flex-wrap:wrap}
+#workspace #planView .prompt-examples button{padding:8px 10px!important;min-height:36px;margin:0}
+#workspace #planView .plan-describe:before,#workspace #planView[data-plan-active=ask] h2:before{content:'✦';color:#84caff;margin-right:6px}
+#workspace #planView #aiProgress:not([hidden]){background:#1a2938!important;border:1px solid #344c66!important;border-radius:12px}
+#workspace #planView #aiProgress.error{background:#352525!important;border-color:#694342!important}
+#workspace #planView #aiProgress #progressTitle{color:#fff!important;font-weight:600!important}
+#workspace #planView #aiProgress #progressNote{color:#d3e5ff!important}
+#workspace #planView #aiProgress.error #progressNote{color:#ffdbcc!important}
+#workspace #planView #aiProgress #progressSteps{display:none!important}
+#workspace #planView[data-plan-active=ask] #aiProgress.complete:not([hidden]){display:block!important}
+#workspace #planView.has-options[data-plan-active=plan]>.route-action-row,
+#workspace #planView:not(.has-options) [data-route-tool=ask],
+#workspace #planView .plan-route-tools [hidden]{display:none!important}
+#workspace #planView #routeOptions .route-source{display:block;line-height:1.4;margin:7px 0;color:#bdcad7;font-size:12px!important}
+#workspace #planView [data-plan-page=ask] .prompt-examples button+button{margin-top:5px!important}

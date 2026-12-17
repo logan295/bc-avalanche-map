@@ -15,3 +15,13 @@ class ToolPlannerTests(unittest.TestCase):
         for field,value in [('waypoint_queries',['x']*65),('days',31),('layer_actions',[{'id':'arbitrary-code','enabled':True}]),('camera_action','eval'),('distance_miles',float('nan'))]:
             planner._CALLS.clear()
             with self.subTest(field=field),patch('planner._generate',return_value={**result,field:value}),self.assertRaises((RuntimeError,ValueError)):planner.understand({'version':2,'prompt':'test'},{})
+
+    def test_area_only_route_becomes_discovery(self):
+        base=dict(self.result,mode='route',days=4,distance_miles=4,area_query='Beaverton',category='all',activity='hike')
+        for start,mode in [(None,'discover'),('named trailhead','route')]:
+            with patch('planner._generate',return_value=dict(base,start_query=start)):
+                result=planner.understand({'version':2,'prompt':'Find a four mile walk in Beaverton'}, {})
+                self.assertEqual(result['mode'],mode)
+                self.assertIsNone(result['end_query'])
+                self.assertIsNone(result['days'])
+                self.assertEqual(result['distance_miles'],4)

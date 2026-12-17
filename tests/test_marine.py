@@ -5,10 +5,13 @@ import marine
 class MarineTests(unittest.TestCase):
     def setUp(self):marine._CACHE.clear()
     def test_catalog_unique_sourced_coastal_spots_and_aliases(self):
-        fc=marine.spots();self.assertEqual(len(fc['features']),52)
+        fc=marine.spots();self.assertEqual(len(fc['features']),483)
+        from collections import Counter
+        self.assertEqual(Counter(f['properties']['region'] for f in fc['features']),
+                         {'washington':29,'oregon':52,'california':402})
         ids=[f['properties']['id'] for f in fc['features']];self.assertEqual(len(ids),len(set(ids)))
         for f in fc['features']:
-            lon,lat=f['geometry']['coordinates'];self.assertTrue(-124.8<=lon<=-123.5 and 41.9<=lat<=46.3)
+            lon,lat=f['geometry']['coordinates'];self.assertTrue(-125.5<=lon<=-116.95 and 32.5<=lat<=49.01)
             self.assertTrue(f['properties']['source_url'].startswith('https://'))
             self.assertTrue(f['properties'].get('location_accuracy'))
             self.assertLessEqual(f['properties']['coordinate_precision_degrees'],0.01)
@@ -52,3 +55,27 @@ class MarineTests(unittest.TestCase):
             return io.StringIO(json.dumps(dict(latitude=44,longitude=-124,hourly=dict(time=[1]))))
         with patch('urllib.request.urlopen',side_effect=response):
             self.assertIsNone(marine.forecast('surf-or-oswald-west-state-park')['wind'])
+
+    def test_buoy_observation_requires_recent_measured_waves(self):
+        xml=marine.ET.fromstring('<stations><station type="buoy" id="46041" name="Cape"/><station type="fixed" id="46042"/></stations>')
+        head='#STN LAT LON YYYY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES PTDY ATMP WTMP\n#text\n'
+        row='46041 47.35 -124.74 2026 12 16 23 50 250 9.0 12 3.6 12 7.5 267 1014 MM 11.7 9.6'
+        now=marine.datetime(2026,12,17,tzinfo=marine.timezone.utc).timestamp()
+        rows=marine.parse_buoys(xml,head+'\n'.join([row,row.replace('46041','46042'),row.replace('3.6','MM')]),now)
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['direction'],rows[0]['height'],rows[0]['water_c']),(267,3.6,9.6))
+        for invalid in [row.replace('3.6','nan'),row.replace('23 50','12 00'),row.replace('12 16','12 17')]:
+            self.assertEqual(marine.parse_buoys(xml,head+invalid,now),[])
+        self.assertIsNone(marine.parse_buoys(xml,head+row.replace('267','MM'),now)[0]['direction'])
+
+    def test_buoy_wind_only_update_keeps_prior_wave_timestamp(self):
+        station=marine.ET.fromstring('<station id="46041" lat="47" lon="-124" type="buoy"/>')
+        data=b"""#YY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES ATMP WTMP DEWP VIS PTDY TIDE
+#yr
+2026 12 17 00 00 250 10 12 MM MM MM MM 1014 12 10 MM MM MM MM
+2026 12 16 23 50 250 9 12 3.6 12 7.5 267 1014 11.7 9.6 MM MM MM MM
+"""
+        now=marine.datetime(2026,12,17,tzinfo=marine.timezone.utc).timestamp()
+        with patch('marine.time.time',return_value=now),patch('urllib.request.urlopen',return_value=io.BytesIO(data)):
+            row=marine._recent_wave(station)[0]
+            self.assertEqual((row['time'],row['water_c'],row['height']),(now-600,9.6,3.6))

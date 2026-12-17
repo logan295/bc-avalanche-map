@@ -35,3 +35,18 @@
 #contextInspector .sea-chart input[type=range]{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;background:transparent;opacity:.01;touch-action:pan-y}
 .sea-chart:focus-within{outline:1px solid var(--tide)}
 #contextInspector .surf-forecast .surf-units button{min-height:34px!important}
+#contextInspector .surf-forecast .surf-tabs button{flex:1 1 0;min-width:0;padding:4px 1px!important;white-space:nowrap;min-height:42px!important}
+#contextInspector .buoy-card{background:radial-gradient(ellipse at 100% 100%,#215f65,#102338 80%);padding:16px}
+#contextInspector .sea-notes a,#contextInspector .sea-coast-retry{color:var(--tide)!important}
+.coast-views{display:flex;gap:5px;margin:6px 0}
+#workspace :is(#layer-focus,#surfDirectory) .coast-views button{flex:1;justify-content:center;min-height:42px;border-radius:10px;background:#173345;color:#8eeaff}
+#workspace #surfDirectory .coast-views [aria-pressed=true]{color:#09242d;background:#66eaff}
+#workspace:has(#destinationsView:not([hidden]) [data-view-label=Surf]:not([hidden])) .region-switcher,
+#workspace #destinationsView:has([data-view-label=Surf]:not([hidden]))>.page-title{display:none!important}
+#workspace #destinationsView [data-view-label=Surf]{max-height:calc(var(--bc-panel-limit,100dvh) - 125px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#workspace #surfSearch{font-size:16px!important}
+#workspace #surfDirectory .surf-spots-list{margin:0;padding:0}
+#workspace #surfDirectory .destination-row{box-sizing:border-box;margin:0;width:100%;padding-inline:0}
+#workspace #surfDirectory .section-title{margin:6px 0 10px}
+#workspace #surfDirectory .surf-directory-pager button{min-height:42px}
+#workspace #surfSearch::placeholder{color:#aabace!important}

@@ -1,5 +1,6 @@
 """Constrained AI location matching; providers cannot produce route geometry."""
 import json
+import re
 from regions import get_region
 import threading
 import time
@@ -244,11 +245,13 @@ def understand_tools(payload,secrets):
         'Never produce coordinates, geometry, invented places, access or safety judgments. '
         'Find ski resorts near Bend is search/category resort/activity ski, NOT hike discovery. '
         'Search finds existing places; navigate moves to a named place. Discover suggests a connected sourced activity route. '
+        'A hike or ride near a town without explicit endpoints is discover. Put the town in area_query. '
+        'Use route for explicit start and end, or edits. Searching a list of trails uses search and category trail. '
         'Route supports up to 64 explicitly requested intermediate stops in travel order. Backpacking uses backpack activity. '
         'Use days only when requested, and overnight_queries only for explicitly named camps/huts. Include these same named overnight stops in waypoint_queries in travel order. Never invent legal campsites. '
         'Use activity all to keep the current route activity unless the user specifies a sport. '
         'To retrace intermediate stops use out_and_back. To swap the order use reverse. These actions need no queries when context contains both stops. '
-        'For Oregon swell direction use layers mode with swellOn. Surf locations use surfOn or search category surf. Never predict conditions. '
+        'For West Coast swell direction use layers mode with swellOn. Surf locations use surfOn or search category surf. Never predict conditions. '
         'For dispersed camping use search category dispersed or layer dispersedOn. These are area references only. '
         'Return an empty clarification if ready. Any clarification pauses execution. '
         'Resolve follow-up add/continue/return commands with route_action, keeping prior stops. '
@@ -271,4 +274,13 @@ def understand_tools(payload,secrets):
     if not isinstance(result['clarification'],str) or len(result['clarification'])>1000:raise RuntimeError('Invalid clarification returned.')
     actions=result['layer_actions'];allowed=_TOOL_PROPERTIES['layer_actions']['items']['properties']['id']['enum']
     if not isinstance(actions,list) or len(actions)>16 or any(not isinstance(a,dict) or set(a)!= {'id','enabled'} or a['id'] not in allowed or type(a['enabled']) is not bool for a in actions):raise RuntimeError('Unsupported layer action returned.')
+    # A distance prompt can elicit the same number in both numeric fields.
+    if days is not None and not re.search(r'\b(days?|nights?|weeks?|weekend|overnight|multiday)\b',prompt,re.I):
+        result['days']=None
+    # Treat an area-only route as discovery. Never invent endpoints for a partial request.
+    if (result['mode']=='route' and result['route_action']=='new' and result['area_query']
+            and not any(result[k] for k in ('start_query','end_query','waypoint_queries',
+                                             'overnight_queries','days','clarification'))
+            and result['activity'] in ('hike','bike','backpack')):
+        result['mode']='discover'
     return result

@@ -119,17 +119,29 @@ const RouteEngine=(()=>{
   }
   function discover(features,center,{activity='hike',distanceMiles=4,maximum=false}={}){
     const valid=features.filter(f=>f.geometry.type==='LineString'&&f.properties.category==='trail'&&Array.isArray(f.properties.node_ids)&&f.properties.node_ids.length===f.geometry.coordinates.length&&eligible(f.properties,activity)&&!(['bike','offroad'].includes(activity)&&['yes','1','true','-1'].includes(f.properties.oneway)));
-    const groups=new Map();for(const f of valid){const p=f.properties;if(!p.name||/^(Unnamed|Mapped |Trailhead$)/i.test(p.name)||['cycleway','steps'].includes(p.highway))continue;if(!groups.has(p.name))groups.set(p.name,[]);groups.get(p.name).push(f);}
+    const groups=new Map();for(const f of valid){const p=f.properties;if(!p.name||/^(Unnamed|Mapped |Trailhead$)/i.test(p.name)||p.footway==='sidewalk'||/\b(avenue|road|highway|street|drive|boulevard)$/i.test(p.name)||['cycleway','steps'].includes(p.highway))continue;if(!groups.has(p.name))groups.set(p.name,[]);groups.get(p.name).push(f);}
     const access=features.filter(f=>f.geometry.type==='Point'&&['parking','trailhead'].includes(f.properties.category)&&!['private','no'].includes(f.properties.access));
     const candidates=[...groups].map(([name,ways])=>({name,ways,d:Math.min(...ways.map(f=>meters(center,f.geometry.coordinates[0]))),length:ways.reduce((n,f)=>n+length(f.geometry.coordinates),0)})).filter(x=>x.length>=500&&x.d<12000).sort((a,b)=>a.d-b.d).slice(0,18),out=[];
     for(const candidate of candidates){
       const nodes=graph(candidate.ways,activity);if(nodes.size<2)continue;
       function walk(start){const distances=new Map([[start,0]]),previous=new Map(),heap=new Heap();heap.push([0,start]);while(heap.a.length){const[d,id]=heap.pop();if(d!==distances.get(id))continue;for(const edge of nodes.get(id).edges){const next=d+edge.d;if(next<(distances.get(edge.to)??Infinity)){distances.set(edge.to,next);previous.set(edge.to,id);heap.push([next,edge.to]);}}}let far=start;for(const[id,d]of distances)if(d>distances.get(far))far=id;return{far,distances,previous};}
-      const initial=walk(nodes.keys().next().value),first=initial.far,second=walk(first),last=second.far;if(second.distances.get(last)<500)continue;
+      // A trail name can span disconnected sections. Never bridge a missing link.
+      const pending=new Set(nodes.keys());
+      let first,second,last,best=Infinity;
+      while(pending.size){
+        const initial=walk(pending.values().next().value);
+        for(const id of initial.distances.keys())pending.delete(id);
+        const section=walk(initial.far),span=section.distances.get(section.far);
+        if(span<500)continue;
+        const near=Math.min(meters(center,nodes.get(initial.far).coord),meters(center,nodes.get(section.far).coord));
+        const score=near+Math.max(0,distanceMiles*1609.344-2*span)*.55;
+        if(near<=12000&&score<best){best=score;first=initial.far;second=section;last=section.far;}
+      }
+      if(!second)continue;
       let ids=[last],cursor=last;while(cursor!==first){cursor=second.previous.get(cursor);ids.push(cursor);}ids.reverse();
       let startFeature=null,bestGap=Infinity,reverse=false;
       for(const f of access)for(const [i,id]of [[0,first],[1,last]]){const d=meters(f.geometry.coordinates,nodes.get(id).coord);if(d<bestGap&&d<=100){bestGap=d;startFeature=f;reverse=!!i;}}
-      if(reverse)ids.reverse();
+      if(reverse||(!startFeature&&meters(center,nodes.get(last).coord)<meters(center,nodes.get(first).coord)))ids.reverse();
       if(!startFeature){const c=nodes.get(ids[0]).coord;startFeature={type:'Feature',geometry:{type:'Point',coordinates:c},properties:{...candidate.ways[0].properties,id:candidate.ways[0].properties.id+'-start',name:candidate.name+' · trail endpoint',category:'trail'}};bestGap=0;}
       let total=0,index=0,target=Math.max(500,Math.min(20,distanceMiles)*1609.344/2);
       while(index+1<ids.length){const d=meters(nodes.get(ids[index]).coord,nodes.get(ids[index+1]).coord);if(total+d>target&&(maximum||total>=500&&target-total<total+d-target))break;total+=d;index++;}
@@ -139,10 +151,10 @@ const RouteEngine=(()=>{
         if(routed.length_m<500||maximum&&2*routed.length_m>distanceMiles*1609.344)continue;
         const back={...routed,coordinates:[...routed.coordinates].reverse(),feature_ids:[...routed.feature_ids].reverse(),start_gap_m:routed.end_gap_m,end_gap_m:routed.start_gap_m};
         const endFeature={type:'Feature',geometry:{type:'Point',coordinates:endpoint},properties:{...candidate.ways[0].properties,id:candidate.ways[0].properties.id+'-turnaround',name:candidate.name+' · turnaround',category:'trail'}};
-        out.push({pieces:[routed,back],name:candidate.name,start:startFeature,turnaround:endFeature,length_m:routed.length_m*2,near_m:candidate.d,access_m:routed.start_gap_m,parking_mapped:['parking','trailhead'].includes(startFeature.properties.category),source_url:candidate.ways[0].properties.source_url});
+        out.push({pieces:[routed,back],name:candidate.name,start:startFeature,turnaround:endFeature,length_m:routed.length_m*2,near_m:meters(center,startFeature.geometry.coordinates),snapshot:candidate.ways[0].properties.snapshot,access_m:routed.start_gap_m,parking_mapped:['parking','trailhead'].includes(startFeature.properties.category),source_url:candidate.ways[0].properties.source_url});
       }catch(_){}
     }
-    return out.sort((a,b)=>(a.parking_mapped?0:2500)+a.near_m+Math.abs(a.length_m-distanceMiles*1609.344)*.15-((b.parking_mapped?0:2500)+b.near_m+Math.abs(b.length_m-distanceMiles*1609.344)*.15)).slice(0,3);
+    return out.sort((a,b)=>(a.parking_mapped?0:2500)+a.near_m+Math.abs(a.length_m-distanceMiles*1609.344)*.55-((b.parking_mapped?0:2500)+b.near_m+Math.abs(b.length_m-distanceMiles*1609.344)*.55)).slice(0,3);
   }
   function inRing(point,ring){let inside=false;const [x,y]=point;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;}return inside;}
   function inPolygon(p,rings){return inRing(p,rings[0])&&!rings.slice(1).some(r=>inRing(p,r));}

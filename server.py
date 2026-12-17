@@ -533,7 +533,7 @@ class Handler(SimpleHTTPRequestHandler):
         # Only successful public GETs may be shared. Forecasts have no stale window;
         # imported geometry is fixed for the lifetime of this deployment.
         immutable = {'/api/colorado-trails', '/api/colorado-trails/status', '/api/county-layers', '/api/county-layers/status', '/api/surf-spots'}
-        ttl = 86400 if path in immutable else 30 if path == '/api/forecast' else 300 if path in ('/api/marine', '/api/swell') else 0
+        ttl = 86400 if path in immutable else 30 if path == '/api/forecast' else 300 if path in ('/api/marine', '/api/swell', '/api/buoys') else 0
         if getattr(self, 'command', None) == 'GET' and getattr(self, '_response_status', None) == 200 and ttl:
             self.send_header('Vercel-CDN-Cache-Control', 'public, max-age=' + str(ttl))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -704,11 +704,13 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError as e:return self._json({'error':str(e)},400)
         if u.path == "/api/surf-spots":
             return self._json(marine.spots())
-        if u.path == "/api/swell":
+        if u.path in ("/api/swell", "/api/buoys"):
             try:
-                return self._json(marine.coastal_swell())
+                return self._json(marine.buoys(q.get("spot", [None])[0]) if u.path == "/api/buoys" else marine.coastal_swell())
+            except ValueError as error:
+                return self._json({"error": str(error)}, 400)
             except RuntimeError as error:
-                return self._json({'error': str(error)}, 503)
+                return self._json({"error": str(error)}, 503)
         if u.path == "/api/marine":
             try:return self._json(marine.forecast(q.get("spot", [""])[0]))
             except ValueError as e:return self._json({"error":str(e)},400)

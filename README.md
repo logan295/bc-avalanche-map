@@ -482,13 +482,13 @@ Additional checks: `node tests/map-key.test.cjs`, `node tests/saved-library.test
 
 
 Discover includes local Recent places and separate Areas, Nearby, public-route and
-Oregon Surf views. Opening a native place is immediate; optional research and real,
+West Coast Surf views. Opening a native place is immediate; optional research and real,
 attributed photos fill in independently. The visitor card keeps one short overview,
 practical facts, checked operator links and a photo in separate views. References
 remain available without numbered citations in the main card. Quick links are not
 guessed. Browser caches and in-flight deduplication reduce repeat requests.
 
-Water → View Oregon swell map loads up to 18 offshore forecast cells in one
+Water → West Coast swell loads up to 74 offshore forecast cells in one
 request. Arrows point along the direction of travel. The report lists the
 source bearing of each wave system and the flow direction of the current.
 The hourly view uses Pacific time and matches wind by timestamp. Sea level
@@ -496,8 +496,8 @@ uses mean sea level, not chart datum. Do not use it for navigation.
 [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) supplies
 modeled conditions. Unavailable components display a dash.
 
-The Oregon surf directory currently contains 52 sourced approximate locators; it is
-not a verified survey of every break or a beach-entry/access dataset. Marine values
+The directory has 52 Oregon, 29 Washington and 402 California approximate
+locators from Surf-Forecast. These are reference points. Verify access locally. Marine values
 come from Open-Meteo model cells and are cached for 15 minutes, with four concurrent
 marine calls at most. Significant wave height is not breaking-surf height or a
 surf-quality rating. Sources and location precision remain attached to each spot.
@@ -657,3 +657,15 @@ time. This is not a universal frame-rate or zero-latency guarantee.
 
 Additional checks: `node tests/continuous-regions.test.cjs`,
 `node tests/layer-render-budget.test.cjs`, and `node tests/local-map-loading.test.cjs`.
+
+
+The Buoy tab uses [NOAA NDBC observations](https://www.ndbc.noaa.gov/obsdes.shtml).
+It shows the closest wave report found within 100 km and three hours. A nearby
+station's recent series can fill a missing wave row in the latest feed. Distances
+are straight-line, even across land. Pulse motion indicates travel direction only.
+The overlay pauses during camera movement and honors reduced motion.
+
+Named trail discovery tries the loaded graph before a bounded live request.
+The west Portland metro index is a dated subset of OpenStreetMap (ODbL 1.0).
+Regenerate with `python3 scripts/build_metro_trails.py`. It preserves original
+way and node IDs. Trail endpoints do not imply public parking or current access.

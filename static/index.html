@@ -22,7 +22,7 @@
     document.head.append(preload);
   }
 </script>
-<title>BC Mapping · Colorado &amp; Oregon</title>
+<title>BC Mapping · Trails, snow &amp; West Coast surf</title>
 <meta name="description" content="Explore Colorado and Oregon avalanche forecasts, terrain, snow and weather.">
 <meta name="theme-color" content="#1368F0">
 
@@ -70,7 +70,7 @@
 <section id="planView" hidden>
 <div class="section-title page-title"><div><h2>Find your next way out.</h2></div><button id="clearRoute" class="text-button" data-icon="trash">Clear</button></div>
 <div class="route-composer">
-<div class="composer-heading"><span data-icon="sparkles"></span><strong>Build an adventure</strong><span id="aiConnection" class="connection-dot" title="Checking connection"></span></div>
+<div class="composer-heading"><span data-icon="sparkles"></span><strong>Ask Gemini</strong><span id="aiConnection" class="connection-dot" title="Checking connection"></span></div>
 <label class="sr-only" for="routePrompt">Describe your route</label><textarea id="routePrompt" rows="3" placeholder="Find a 4-mile hike near Minturn, or tell me where to start and finish…"></textarea>
 <div class="composer-bottom"><span>Powered by Gemini</span><button id="interpretRoute" data-icon="sparkles" aria-label="Build route from your description" title="Build with AI">Find my route</button></div>
 </div>
@@ -114,7 +114,7 @@
 <div class="layer-row"><span class="layer-glyph"></span><label for="hotSpringsOn">Hot springs</label><input id="hotSpringsOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph parking" data-icon="parking"></span><label for="parkingOn">Parking</label><input id="parkingOn" type="checkbox" checked></div>
 <div class="layer-row"><span class="layer-glyph trail" data-icon="trailhead"></span><label for="trailheadsOn">Trailheads</label><input id="trailheadsOn" type="checkbox" checked></div>
-<div class="layer-row"><span class="layer-glyph" data-icon="discover"></span><label for="surfOn">Surf spots</label><input id="surfOn" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph" data-icon="discover"></span><label for="swellOn">Oregon swell</label><input id="swellOn" type="checkbox"></div><div class="layer-row"><span class="layer-glyph area" data-icon="discover"></span><label for="destinationsOn">Area pins</label><input id="destinationsOn" type="checkbox" checked></div>
+<div class="layer-row"><span class="layer-glyph" data-icon="discover"></span><label for="surfOn">Surf spots</label><input id="surfOn" type="checkbox" checked></div><div class="layer-row"><span class="layer-glyph" data-icon="discover"></span><label for="swellOn">Swell direction</label><input id="swellOn" type="checkbox"></div><div class="layer-row"><span class="layer-glyph area" data-icon="discover"></span><label for="destinationsOn">Area pins</label><input id="destinationsOn" type="checkbox" checked></div>
 </div></details>
 <details class="layer-section" id="agencyLayers" open><summary><span data-icon="route"></span>Public trails & off-road</summary><div class="layer-body"><div class="layer-row"><span class="layer-glyph" data-icon="hike"></span><label for="public-trails">USFS trails<small id="count-trails">Zoom in</small></label><input id="public-trails" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-roads">USFS forest roads<small id="count-roads">Zoom in</small></label><input id="public-roads" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="route"></span><label for="public-mvum">OHV designations<small id="count-mvum">Zoom in</small></label><input id="public-mvum" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="land"></span><label for="public-blm">BLM trails & roads<small id="count-blm">Zoom in</small></label><input id="public-blm" type="checkbox"></div><div class="layer-row"><span class="layer-glyph" data-icon="terrain"></span><label for="public-contours">USGS topo contours<small id="count-contours">Zoom in</small></label><input id="public-contours" type="checkbox"></div><p id="publicLayerStatus" class="source-line" role="status"></p></div></details><div id="controls">
 <details class="layer-section"><summary><span data-icon="terrain"></span>Terrain &amp; avalanche detail</summary><div class="layer-body">
